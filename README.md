@@ -12,14 +12,16 @@ Customizable 3D SVG [Botlings](https://github.com/willslab-ai/botlings) avatars 
 
 ![Before and After across Sidebar, Group Chat, Messages, and Notices](./docs/before-after-chat-and-groups.png)
 
+> *Note: Visuals above are captured from a reference harness rendering the real built `desktop/plugin.js` bundle; layout is illustrative rather than current upstream chrome.*
+
 ## How It Works
 
-Install this repository as a Desktop plugin in a Hermes build that exposes the `agent.avatarProvider` and `agent.identity` contribution areas. Hermes Desktop loads the committed, unminified `desktop/plugin.js` (~159 KB ESM, using only `@hermes/plugin-sdk` and `react*` externals, passing `hermes_cli/plugin_validate_desktop.py` with 0 forbidden findings and 0 review warnings).
+Install this repository as a Desktop plugin in a Hermes build that exposes the `agent.avatarProvider` and `agent.identity` contribution areas. Hermes Desktop loads the committed, unminified `desktop/plugin.js` (~167 KB ESM, using only `@hermes/plugin-sdk` and `react*` externals, passing `hermes_cli/plugin_validate_desktop.py` with 0 forbidden findings and 0 review warnings).
 
-- Open **Agent Settings → General → Identity** to customize any agent with the live Botling Studio.
+- Open **Agent Settings → General → Identity** to customize any agent with the live Botling Studio, and use the **Use Botling** switch to toggle cleanly between your remembered Botling and your previously chosen Hermes artwork.
 - Saving writes a namespaced `botlings:v1:...` shape to `ui_meta['hermes-bots']` plus a canonical 160 × 160 static PNG to `profiles.set_asset('avatar')` so CLI, Web, and disabled-plugin notices stay crisp.
 - Existing legacy `v1:`, `botling:`, and `grokbot:` shapes render automatically when enabled. Uploaded photos always take precedence.
-- Toggle **Animate Botlings** globally in **Settings → Appearance**, or toggle **Animate this Botling** per agent inside **Agent Settings → General → Identity** (automatically disabled when global animation is off).
+- Toggle **Animate Botlings** globally in **Settings → Appearance**, or toggle **Animate this Botling** per agent inside **Agent Settings → General → Identity** (automatically disabled when **Use Botling** or global animation is off).
 - Disable or uninstall the plugin at any time to cleanly remove its stylesheet (`ctx.onDispose`) and return to built-in Hermes artwork immediately.
 
 ## Local Development
