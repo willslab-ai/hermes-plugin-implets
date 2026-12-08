@@ -6,4 +6,8 @@ export const APPEARANCE_AREAS = { extra: 'appearance.extra' } as const
 export const useAgentIdentity = vi.fn()
 export const persistPortalAgentAppearance = vi.fn()
 export const syncAgentPortraitAsset = vi.fn()
+export const defaultAvatarIndexFor = vi.fn(() => 7)
+export const formatOrbShape = vi.fn((index: number, inverted = false) =>
+  inverted ? `orb:${index}:inv` : `orb:${index}`
+)
 export const host = { requestProfile: vi.fn() }

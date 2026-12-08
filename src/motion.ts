@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from 'react'
-import type { PluginContext, PluginStorage } from '@hermes/plugin-sdk'
+import type { Owner, PluginContext, PluginStorage } from '@hermes/plugin-sdk'
 
 const GLOBAL_KEY = 'motion.global'
 const DISABLED_AGENTS_KEY = 'motion.disabledAgents'
+const REMEMBERED_BOTLING_PREFIX = 'remembered.botling.'
+const REMEMBERED_ORB_PREFIX = 'remembered.orb.'
 
 interface MotionSnapshot {
   globalAnimated: boolean
@@ -16,6 +18,30 @@ const listeners = new Set<() => void>()
 export function normalizeAgentKey(name: string): string {
   const key = name.trim().toLowerCase()
   return key === 'hermes' ? 'default' : key
+}
+
+function ownerStorageKey(owner: Owner): string {
+  return `${owner.connectionId?.trim() || 'local'}::${normalizeAgentKey(owner.profile)}`
+}
+
+export function getRememberedBotling(owner: Owner): string | null {
+  const value = storage?.get<unknown>(REMEMBERED_BOTLING_PREFIX + ownerStorageKey(owner), null)
+  return typeof value === 'string' && value.trim() ? value.trim() : null
+}
+
+export function setRememberedBotling(owner: Owner, dna: string) {
+  if (dna.trim()) storage?.set(REMEMBERED_BOTLING_PREFIX + ownerStorageKey(owner), dna.trim())
+}
+
+export function getRememberedOrb(owner: Owner): string | null {
+  const value = storage?.get<unknown>(REMEMBERED_ORB_PREFIX + ownerStorageKey(owner), null)
+  return typeof value === 'string' && value.trim().toLowerCase().startsWith('orb:') ? value.trim() : null
+}
+
+export function setRememberedOrb(owner: Owner, orbShape: string) {
+  if (orbShape.trim().toLowerCase().startsWith('orb:')) {
+    storage?.set(REMEMBERED_ORB_PREFIX + ownerStorageKey(owner), orbShape.trim())
+  }
 }
 
 function emit(next: MotionSnapshot) {

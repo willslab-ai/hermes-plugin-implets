@@ -8,12 +8,33 @@ import * as sdk from "@hermes/plugin-sdk";
 import { useSyncExternalStore } from "react";
 var GLOBAL_KEY = "motion.global";
 var DISABLED_AGENTS_KEY = "motion.disabledAgents";
+var REMEMBERED_BOTLING_PREFIX = "remembered.botling.";
+var REMEMBERED_ORB_PREFIX = "remembered.orb.";
 var storage;
 var snapshot = { globalAnimated: true, disabledAgents: /* @__PURE__ */ new Set() };
 var listeners = /* @__PURE__ */ new Set();
 function normalizeAgentKey(name) {
   const key = name.trim().toLowerCase();
   return key === "hermes" ? "default" : key;
+}
+function ownerStorageKey(owner) {
+  return `${owner.connectionId?.trim() || "local"}::${normalizeAgentKey(owner.profile)}`;
+}
+function getRememberedBotling(owner) {
+  const value = storage?.get(REMEMBERED_BOTLING_PREFIX + ownerStorageKey(owner), null);
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+function setRememberedBotling(owner, dna) {
+  if (dna.trim()) storage?.set(REMEMBERED_BOTLING_PREFIX + ownerStorageKey(owner), dna.trim());
+}
+function getRememberedOrb(owner) {
+  const value = storage?.get(REMEMBERED_ORB_PREFIX + ownerStorageKey(owner), null);
+  return typeof value === "string" && value.trim().toLowerCase().startsWith("orb:") ? value.trim() : null;
+}
+function setRememberedOrb(owner, orbShape) {
+  if (orbShape.trim().toLowerCase().startsWith("orb:")) {
+    storage?.set(REMEMBERED_ORB_PREFIX + ownerStorageKey(owner), orbShape.trim());
+  }
 }
 function emit(next) {
   snapshot = next;
@@ -2460,7 +2481,7 @@ function BotlingAvatar({ shape, name, color, animated, ...props }) {
 }
 
 // src/settings-editor.tsx
-import { useId as useId2, useState as useState2 } from "react";
+import { useEffect as useEffect3, useId as useId2, useState as useState2 } from "react";
 import * as sdk2 from "@hermes/plugin-sdk";
 import {
   persistPortalAgentAppearance,
@@ -2468,18 +2489,64 @@ import {
   useAgentIdentity
 } from "@hermes/plugin-sdk";
 import { jsx as jsx4, jsxs as jsxs3 } from "react/jsx-runtime";
+function RenderSwitch({
+  checked,
+  disabled,
+  id,
+  label,
+  onChange
+}) {
+  const NativeSwitch = sdk2.Switch;
+  if (NativeSwitch) {
+    return /* @__PURE__ */ jsx4(
+      NativeSwitch,
+      {
+        "aria-label": label,
+        checked,
+        disabled,
+        id,
+        onCheckedChange: onChange
+      }
+    );
+  }
+  return /* @__PURE__ */ jsx4(
+    "button",
+    {
+      "aria-checked": checked,
+      "aria-label": label,
+      className: `bs-switch${checked ? " checked" : ""}`,
+      disabled,
+      id,
+      onClick: () => onChange(!checked),
+      role: "switch",
+      type: "button",
+      children: /* @__PURE__ */ jsx4("span", { className: "bs-switch-thumb" })
+    }
+  );
+}
 function Editor({ info }) {
   const { owner, name, shape, color, hasPhoto } = info;
   const { globalAnimated, isAgentPreferenceEnabled, setAgentAnimated: setAgentAnimated2 } = useMotionPrefs();
   const agentAnimated = isAgentPreferenceEnabled(owner.profile);
+  const useSwitchId = useId2();
   const motionSwitchId = useId2();
-  const NativeSwitch = sdk2.Switch;
-  const saved = editorDna(shape, name, color);
+  const isBotlingShape = matchesShape(shape ?? "");
+  const isBotlingActive = !hasPhoto && isBotlingShape;
+  const rememberedBotling = getRememberedBotling(owner);
+  const baseDna = isBotlingShape ? editorDna(shape, name, color) : rememberedBotling ? editorDna(rememberedBotling, name, color) : editorDna(null, name, color);
   const [draft, setDraft] = useState2(null);
   const [pending, setPending] = useState2(null);
   const [busy, setBusy] = useState2(false);
   const [status, setStatus] = useState2("");
-  const dna = draft ?? saved;
+  useEffect3(() => {
+    if (isBotlingShape) {
+      setRememberedBotling(owner, editorDna(shape, name, color));
+    } else if (shape && shape.trim().toLowerCase().startsWith("orb:")) {
+      setRememberedOrb(owner, shape);
+    }
+  }, [owner, shape, name, color, isBotlingShape]);
+  const dna = draft ?? baseDna;
+  const hasDraft = draft !== null && draft !== baseDna;
   async function run(action) {
     setBusy(true);
     try {
@@ -2490,8 +2557,9 @@ function Editor({ info }) {
       setBusy(false);
     }
   }
-  async function save() {
-    const next = writeShape(dna);
+  async function save(targetDna = dna) {
+    const next = writeShape(targetDna);
+    setRememberedBotling(owner, targetDna);
     const png = await renderBotlingPng(next);
     const result = await persistPortalAgentAppearance(owner, { shape: next, image: null, portraitPng: png });
     if (result.metadataSaved) {
@@ -2500,73 +2568,109 @@ function Editor({ info }) {
     }
     return result.error || "Botling saved.";
   }
+  async function toggleUseBotling(nextEnabled) {
+    if (nextEnabled) {
+      return save(dna);
+    }
+    setRememberedBotling(owner, dna);
+    const fallbackOrb = getRememberedOrb(owner) ?? (sdk2.formatOrbShape && sdk2.defaultAvatarIndexFor ? sdk2.formatOrbShape(sdk2.defaultAvatarIndexFor(owner.profile || name), false) : "orb:0");
+    const result = await persistPortalAgentAppearance(owner, { shape: fallbackOrb, image: null });
+    if (result.metadataSaved) {
+      setDraft(null);
+      setPending(null);
+    }
+    return result.error || "Switched back to artwork.";
+  }
   async function retry() {
     if (!pending) return "";
     const result = await syncAgentPortraitAsset(owner, pending.shape, pending.png);
     if (result.assetSynced) setPending(null);
     return result.error || "Portrait saved.";
   }
-  return /* @__PURE__ */ jsx4("section", { "aria-label": "Botling identity", children: /* @__PURE__ */ jsx4(
-    BotlingStudio,
-    {
-      value: dna,
-      name,
-      onChange: setDraft,
-      showNameInput: false,
-      stageSize: 260,
-      footerSlot: /* @__PURE__ */ jsxs3("div", { className: "bs-actions", children: [
+  const motionDisabled = !globalAnimated || !isBotlingActive;
+  const motionHint = !globalAnimated ? " (off globally)" : !isBotlingActive ? " (Botling off)" : null;
+  const modeLabel = isBotlingActive ? "Active" : hasPhoto ? "Using photo" : "Using artwork";
+  return /* @__PURE__ */ jsxs3("section", { "aria-label": "Botling identity", className: "bs-identity-section", children: [
+    /* @__PURE__ */ jsxs3("div", { className: "bs-identity-header", children: [
+      /* @__PURE__ */ jsxs3("div", { className: "bs-identity-heading", children: [
+        /* @__PURE__ */ jsxs3("div", { className: "bs-identity-title-row", children: [
+          /* @__PURE__ */ jsx4("span", { className: "bs-identity-title", children: "Botling" }),
+          /* @__PURE__ */ jsx4("span", { className: `bs-mode-badge${isBotlingActive ? " active" : ""}`, children: modeLabel })
+        ] }),
+        /* @__PURE__ */ jsx4("span", { className: "bs-identity-desc", children: isBotlingActive ? "This agent uses a live 3D Botling. Turn off to return to Hermes artwork." : "Turn on to use this Botling instead of Hermes artwork or an uploaded photo." })
+      ] }),
+      /* @__PURE__ */ jsxs3("div", { className: "bs-identity-switch", children: [
+        /* @__PURE__ */ jsx4("label", { className: "bs-motion-label", htmlFor: useSwitchId, children: "Use Botling" }),
         /* @__PURE__ */ jsx4(
-          "button",
+          RenderSwitch,
           {
-            className: "bs-btn primary",
-            type: "button",
-            disabled: busy || !hasPhoto && matchesShape(shape ?? "") && dna === saved,
-            onClick: () => void run(save),
-            children: "Save Botling"
-          }
-        ),
-        draft !== null && /* @__PURE__ */ jsx4("button", { className: "bs-btn", type: "button", disabled: busy, onClick: () => setDraft(null), children: "Cancel" }),
-        pending && /* @__PURE__ */ jsx4("button", { className: "bs-btn", type: "button", disabled: busy, onClick: () => void run(retry), children: "Retry portrait" }),
-        status && /* @__PURE__ */ jsx4("span", { className: "bs-status", role: "status", children: status }),
-        /* @__PURE__ */ jsxs3(
-          "div",
-          {
-            className: `bs-motion-toggle${!globalAnimated ? " disabled" : ""}`,
-            title: !globalAnimated ? "Disabled globally in Settings \u2192 Appearance" : void 0,
-            children: [
-              NativeSwitch ? /* @__PURE__ */ jsx4(
-                NativeSwitch,
-                {
-                  "aria-label": "Animate this Botling",
-                  checked: globalAnimated && agentAnimated,
-                  disabled: !globalAnimated,
-                  id: motionSwitchId,
-                  onCheckedChange: (checked) => setAgentAnimated2(owner.profile, checked)
-                }
-              ) : /* @__PURE__ */ jsx4(
-                "button",
-                {
-                  "aria-checked": globalAnimated && agentAnimated,
-                  "aria-label": "Animate this Botling",
-                  className: `bs-switch${globalAnimated && agentAnimated ? " checked" : ""}`,
-                  disabled: !globalAnimated,
-                  id: motionSwitchId,
-                  onClick: () => setAgentAnimated2(owner.profile, !agentAnimated),
-                  role: "switch",
-                  type: "button",
-                  children: /* @__PURE__ */ jsx4("span", { className: "bs-switch-thumb" })
-                }
-              ),
-              /* @__PURE__ */ jsxs3("label", { className: "bs-motion-label", htmlFor: motionSwitchId, children: [
-                "Animate this Botling",
-                !globalAnimated && /* @__PURE__ */ jsx4("span", { className: "bs-motion-hint", children: " (off globally)" })
-              ] })
-            ]
+            checked: isBotlingActive,
+            disabled: busy,
+            id: useSwitchId,
+            label: "Use Botling",
+            onChange: (checked) => void run(() => toggleUseBotling(checked))
           }
         )
       ] })
-    }
-  ) });
+    ] }),
+    /* @__PURE__ */ jsx4(
+      BotlingStudio,
+      {
+        value: dna,
+        name,
+        onChange: setDraft,
+        showNameInput: false,
+        stageSize: 260,
+        footerSlot: /* @__PURE__ */ jsxs3("div", { className: "bs-actions", children: [
+          isBotlingActive ? /* @__PURE__ */ jsx4(
+            "button",
+            {
+              className: "bs-btn primary",
+              type: "button",
+              disabled: busy || !hasDraft,
+              onClick: () => void run(() => save()),
+              children: "Save Botling"
+            }
+          ) : hasDraft ? /* @__PURE__ */ jsx4(
+            "button",
+            {
+              className: "bs-btn primary",
+              type: "button",
+              disabled: busy,
+              onClick: () => void run(() => save()),
+              children: "Use & Save Botling"
+            }
+          ) : null,
+          hasDraft && /* @__PURE__ */ jsx4("button", { className: "bs-btn", type: "button", disabled: busy, onClick: () => setDraft(null), children: "Cancel" }),
+          pending && /* @__PURE__ */ jsx4("button", { className: "bs-btn", type: "button", disabled: busy, onClick: () => void run(retry), children: "Retry portrait" }),
+          status && /* @__PURE__ */ jsx4("span", { className: "bs-status", role: "status", children: status }),
+          /* @__PURE__ */ jsxs3(
+            "div",
+            {
+              className: `bs-motion-toggle${motionDisabled ? " disabled" : ""}`,
+              title: !globalAnimated ? "Disabled globally in Settings \u2192 Appearance" : !isBotlingActive ? "Turn on Use Botling to animate this agent" : void 0,
+              children: [
+                /* @__PURE__ */ jsx4(
+                  RenderSwitch,
+                  {
+                    checked: !motionDisabled && agentAnimated,
+                    disabled: motionDisabled,
+                    id: motionSwitchId,
+                    label: "Animate this Botling",
+                    onChange: (checked) => setAgentAnimated2(owner.profile, checked)
+                  }
+                ),
+                /* @__PURE__ */ jsxs3("label", { className: "bs-motion-label", htmlFor: motionSwitchId, children: [
+                  "Animate this Botling",
+                  motionHint && /* @__PURE__ */ jsx4("span", { className: "bs-motion-hint", children: motionHint })
+                ] })
+              ]
+            }
+          )
+        ] })
+      }
+    )
+  ] });
 }
 function SettingsEditor() {
   const info = useAgentIdentity();
@@ -3259,7 +3363,7 @@ var botling_studio_default = `.botling-exploded svg { overflow: visible; }\r
 `;
 
 // src/theme.css
-var theme_default = ".botling-studio,\n.botling-studio .bs-dna-bar {\n  --bs-card: var(--dt-card);\n  --bs-popover: var(--dt-popover);\n  --bs-secondary: var(--ui-bg-secondary);\n  --bs-border: var(--ui-stroke-secondary);\n  --bs-fg: var(--ui-text-primary);\n  --bs-muted: var(--ui-text-secondary);\n  --bs-ring: var(--ui-accent);\n  --bs-primary: var(--ui-accent);\n  --bs-code-bg: var(--dt-muted);\n  min-width: 0;\n}\n.botling-studio .bs-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n.botling-studio .bs-status {\n  font-size: 11.5px;\n  color: var(--bs-muted);\n}\n.botling-studio .bs-motion-toggle {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  margin-left: auto;\n  font-size: 12px;\n  color: var(--bs-fg);\n  user-select: none;\n}\n.botling-studio .bs-motion-label {\n  cursor: pointer;\n}\n.botling-studio .bs-motion-toggle.disabled,\n.botling-studio .bs-motion-toggle.disabled .bs-motion-label {\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n.botling-studio .bs-motion-hint {\n  font-size: 11px;\n  color: var(--bs-muted);\n}\n.botling-studio .bs-switch {\n  position: relative;\n  display: inline-flex;\n  align-items: center;\n  width: 36px;\n  height: 20px;\n  padding: 2px;\n  border-radius: 999px;\n  border: 1px solid var(--bs-border);\n  background: var(--bs-secondary);\n  cursor: pointer;\n  transition: background-color 140ms ease;\n}\n.botling-studio .bs-switch.checked {\n  border-color: transparent;\n  background: var(--bs-primary);\n}\n.botling-studio .bs-switch:disabled {\n  cursor: not-allowed;\n}\n.botling-studio .bs-switch-thumb {\n  width: 14px;\n  height: 14px;\n  border-radius: 999px;\n  background: #ffffff;\n  transition: transform 140ms ease;\n}\n.botling-studio .bs-switch.checked .bs-switch-thumb {\n  transform: translateX(16px);\n}\n";
+var theme_default = ".bs-identity-section {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n}\n.bs-identity-header {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  flex-wrap: wrap;\n  padding: 2px 2px 0;\n}\n.bs-identity-heading {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n}\n.bs-identity-title-row {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n}\n.bs-identity-title {\n  font-size: 13px;\n  font-weight: 600;\n  color: var(--ui-text-primary);\n}\n.bs-identity-desc {\n  font-size: 12px;\n  color: var(--ui-text-secondary);\n}\n.bs-mode-badge {\n  font-size: 10.5px;\n  font-weight: 600;\n  padding: 1px 7px;\n  border-radius: 999px;\n  border: 1px solid var(--ui-stroke-secondary);\n  background: var(--ui-bg-secondary);\n  color: var(--ui-text-secondary);\n}\n.bs-mode-badge.active {\n  border-color: color-mix(in srgb, var(--ui-accent) 45%, transparent);\n  background: color-mix(in srgb, var(--ui-accent) 16%, transparent);\n  color: var(--ui-text-primary);\n}\n.bs-identity-switch {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  font-size: 12.5px;\n  font-weight: 500;\n  color: var(--ui-text-primary);\n  user-select: none;\n}\n.botling-studio,\n.botling-studio .bs-dna-bar {\n  --bs-card: var(--dt-card);\n  --bs-popover: var(--dt-popover);\n  --bs-secondary: var(--ui-bg-secondary);\n  --bs-border: var(--ui-stroke-secondary);\n  --bs-fg: var(--ui-text-primary);\n  --bs-muted: var(--ui-text-secondary);\n  --bs-ring: var(--ui-accent);\n  --bs-primary: var(--ui-accent);\n  --bs-code-bg: var(--dt-muted);\n  min-width: 0;\n}\n.botling-studio .bs-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n.botling-studio .bs-status {\n  font-size: 11.5px;\n  color: var(--bs-muted);\n}\n.botling-studio .bs-motion-toggle {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  margin-left: auto;\n  font-size: 12px;\n  color: var(--bs-fg);\n  user-select: none;\n}\n.botling-studio .bs-motion-label {\n  cursor: pointer;\n}\n.botling-studio .bs-motion-toggle.disabled,\n.botling-studio .bs-motion-toggle.disabled .bs-motion-label {\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n.botling-studio .bs-motion-hint {\n  font-size: 11px;\n  color: var(--bs-muted);\n}\n.botling-studio .bs-switch {\n  position: relative;\n  display: inline-flex;\n  align-items: center;\n  width: 36px;\n  height: 20px;\n  padding: 2px;\n  border-radius: 999px;\n  border: 1px solid var(--bs-border);\n  background: var(--bs-secondary);\n  cursor: pointer;\n  transition: background-color 140ms ease;\n}\n.botling-studio .bs-switch.checked {\n  border-color: transparent;\n  background: var(--bs-primary);\n}\n.botling-studio .bs-switch:disabled {\n  cursor: not-allowed;\n}\n.botling-studio .bs-switch-thumb {\n  width: 14px;\n  height: 14px;\n  border-radius: 999px;\n  background: #ffffff;\n  transition: transform 140ms ease;\n}\n.botling-studio .bs-switch.checked .bs-switch-thumb {\n  transform: translateX(16px);\n}\n";
 
 // src/styles.ts
 function mountStyles(ctx) {

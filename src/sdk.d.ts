@@ -71,9 +71,11 @@ declare module '@hermes/plugin-sdk' {
   }
   export function persistPortalAgentAppearance(
     owner: Owner,
-    patch: { shape: string; image: null; portraitPng: string; onlyIfUncustomized?: boolean }
+    patch: { shape: string; image: null; portraitPng?: string | null; onlyIfUncustomized?: boolean }
   ): Promise<Result>
   export function syncAgentPortraitAsset(owner: Owner, shape: string, portraitPng: string): Promise<Result>
+  export const defaultAvatarIndexFor: ((profile: string) => number) | undefined
+  export const formatOrbShape: ((index: number, inverted?: boolean) => string) | undefined
   export const host: {
     request?<T>(method: string, params?: Record<string, unknown>): Promise<T>
     requestProfile<T>(
