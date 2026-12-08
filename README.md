@@ -4,15 +4,17 @@
 
 Customizable 3D SVG [Botlings](https://github.com/willslab-ai/botlings) avatars and live **Botling Studio** editor packaged as a standalone, desktop-only plugin for Hermes Desktop — zero core patches, zero third-party dependencies in `hermes-agent`, and zero visual impact when disabled.
 
-![Live Group Chat & Sidebar Cursor Tracking](./docs/after-group-chat-live.gif)
+![Live Botlings following the cursor across the Hermes Desktop sidebar, group chat header, and group messages](./docs/after-group-chat-live.gif)
 
-![Live Botling Studio inside Agent Settings Identity slot](./docs/after-settings-studio-live.gif)
+![Live Botling Studio in Hermes Desktop Agent Settings → General → Identity, above the stock Artwork row](./docs/after-settings-studio-live.gif)
 
 ### Before & After (Stock Hermes vs. Botlings Plugin Enabled)
 
-![Before and After across Sidebar, Group Chat, Messages, and Notices](./docs/before-after-chat-and-groups.png)
+![The same Hermes Desktop group chat view with no avatar plugin, then with hermes-plugin-botlings enabled](./docs/before-after-chat-and-groups.png)
 
-> *Note: Visuals above are captured from a reference harness rendering the real built `desktop/plugin.js` bundle; layout is illustrative rather than current upstream chrome.*
+Stock view on its own: [`docs/before-stock.png`](./docs/before-stock.png).
+
+> *These are real Hermes Desktop captures. The Electron app was built from `NousResearch/hermes-agent` `upstream/main` (`65fec565f5`) plus the proposed two-slot seam. The build also has a small `hermes-bots` change so group-room avatars read the roster's route-scoped record, which is what Agent Settings saves update. It ran this repository's built `desktop/plugin.js` against a real `hermes serve` gateway in a sandboxed `HERMES_HOME` with demo agents. A mock model supplied the scripted chat replies. Before and After show the same session with the plugin folder removed and then restored. The GIFs are CDP screencast frames; the arrow cursor is drawn in afterwards because screencast frames don't include the OS pointer.*
 
 ## How It Works
 
