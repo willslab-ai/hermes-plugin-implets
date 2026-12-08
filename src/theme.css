@@ -8,13 +8,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   padding: 2px 2px 0;
 }
 .bs-identity-heading {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  flex: 1 1 0;
   min-width: 0;
 }
 .bs-identity-title-row {
@@ -49,6 +50,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 12.5px;
   font-weight: 500;
   color: var(--ui-text-primary);
@@ -69,19 +72,32 @@
 }
 .botling-studio .bs-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
+  min-height: 30px;
+}
+.botling-studio .bs-actions .bs-btn {
+  height: 30px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .botling-studio .bs-status {
+  flex: 1 1 0;
+  min-width: 0;
   font-size: 11.5px;
   color: var(--bs-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .botling-studio .bs-motion-toggle {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   margin-left: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 12px;
   color: var(--bs-fg);
   user-select: none;

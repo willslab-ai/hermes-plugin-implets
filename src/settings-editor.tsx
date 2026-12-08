@@ -151,8 +151,8 @@ function Editor({ info }: { info: AgentIdentityInfo }) {
           </div>
           <span className="bs-identity-desc">
             {isBotlingActive
-              ? 'This agent uses a live 3D Botling. Turn off to return to Hermes artwork.'
-              : 'Turn on to use this Botling instead of Hermes artwork or an uploaded photo.'}
+              ? 'Live 3D Botling active. Turn off to return to artwork.'
+              : 'Turn on to use this Botling instead of Hermes artwork.'}
           </span>
         </div>
         <div className="bs-identity-switch">
