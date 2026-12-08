@@ -8,8 +8,8 @@ export function AppearanceMotionSetting() {
     return (
       <ToggleRow
         checked={globalAnimated}
-        description="Let Botling avatars follow your cursor, blink, and react to moods across Hermes. Turn off for still 3D portraits everywhere."
-        label="Animate Botlings"
+        description="Let Implet avatars follow your cursor, blink, and react to moods across Hermes. Turn off for still 3D portraits everywhere."
+        label="Animate Implets"
         onChange={setGlobalAnimated}
       />
     )
@@ -21,7 +21,7 @@ export function AppearanceMotionSetting() {
         checked={globalAnimated}
         onChange={e => setGlobalAnimated(e.target.checked)}
       />
-      <span>Animate Botlings</span>
+      <span>Animate Implets</span>
     </label>
   )
 }

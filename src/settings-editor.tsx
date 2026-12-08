@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import { BotlingStudio } from '@botlings/react'
+import { ImpletStudio } from '@implets/react'
 import * as sdk from '@hermes/plugin-sdk'
 import {
   persistPortalAgentAppearance,
@@ -7,11 +7,11 @@ import {
   useAgentIdentity,
   type AgentIdentityInfo
 } from '@hermes/plugin-sdk'
-import { editorDna, matchesShape, renderBotlingPng, writeShape } from './dna'
+import { editorDna, matchesShape, renderImpletPng, writeShape } from './dna'
 import {
-  getRememberedBotling,
+  getRememberedImplet,
   getRememberedOrb,
-  setRememberedBotling,
+  setRememberedImplet,
   setRememberedOrb,
   useMotionPrefs
 } from './motion'
@@ -64,14 +64,14 @@ function Editor({ info }: { info: AgentIdentityInfo }) {
   const useSwitchId = useId()
   const motionSwitchId = useId()
 
-  const isBotlingShape = matchesShape(shape ?? '')
-  const isBotlingActive = !hasPhoto && isBotlingShape
-  const rememberedBotling = getRememberedBotling(owner)
-  const baseDna = isBotlingShape
-    ? editorDna(shape, name, color)
-    : rememberedBotling
-      ? editorDna(rememberedBotling, name, color)
-      : editorDna(null, name, color)
+  const isImpletShape = matchesShape(shape ?? '')
+  const isImpletActive = !hasPhoto && isImpletShape
+  const rememberedImplet = getRememberedImplet(owner)
+  const baseDna = isImpletShape
+    ? editorDna(shape, name)
+    : rememberedImplet
+      ? editorDna(rememberedImplet, name)
+      : editorDna(null, name)
 
   const [draft, setDraft] = useState<string | null>(null)
   const [pending, setPending] = useState<{ shape: string; png: string } | null>(null)
@@ -79,12 +79,12 @@ function Editor({ info }: { info: AgentIdentityInfo }) {
   const [status, setStatus] = useState('')
 
   useEffect(() => {
-    if (isBotlingShape) {
-      setRememberedBotling(owner, editorDna(shape, name, color))
+    if (isImpletShape) {
+      setRememberedImplet(owner, editorDna(shape, name))
     } else if (shape && shape.trim().toLowerCase().startsWith('orb:')) {
       setRememberedOrb(owner, shape)
     }
-  }, [owner, shape, name, color, isBotlingShape])
+  }, [owner, shape, name, color, isImpletShape])
 
   const dna = draft ?? baseDna
   const hasDraft = draft !== null && draft !== baseDna
@@ -102,21 +102,21 @@ function Editor({ info }: { info: AgentIdentityInfo }) {
 
   async function save(targetDna = dna) {
     const next = writeShape(targetDna)
-    setRememberedBotling(owner, targetDna)
-    const png = await renderBotlingPng(next)
+    setRememberedImplet(owner, targetDna)
+    const png = await renderImpletPng(next)
     const result = await persistPortalAgentAppearance(owner, { shape: next, image: null, portraitPng: png })
     if (result.metadataSaved) {
       setDraft(current => (current === draft ? null : current))
       setPending(result.assetSynced ? null : { shape: next, png })
     }
-    return result.error || 'Botling saved.'
+    return result.error || 'Implet saved.'
   }
 
-  async function toggleUseBotling(nextEnabled: boolean) {
+  async function toggleUseImplet(nextEnabled: boolean) {
     if (nextEnabled) {
       return save(dna)
     }
-    setRememberedBotling(owner, dna)
+    setRememberedImplet(owner, dna)
     const fallbackOrb =
       getRememberedOrb(owner) ??
       (sdk.formatOrbShape && sdk.defaultAvatarIndexFor
@@ -137,38 +137,38 @@ function Editor({ info }: { info: AgentIdentityInfo }) {
     return result.error || 'Portrait saved.'
   }
 
-  const motionDisabled = !globalAnimated || !isBotlingActive
-  const motionHint = !globalAnimated ? ' (off globally)' : !isBotlingActive ? ' (Botling off)' : null
-  const modeLabel = isBotlingActive ? 'Active' : hasPhoto ? 'Using photo' : 'Using artwork'
+  const motionDisabled = !globalAnimated || !isImpletActive
+  const motionHint = !globalAnimated ? ' (off globally)' : !isImpletActive ? ' (Implet off)' : null
+  const modeLabel = isImpletActive ? 'Active' : hasPhoto ? 'Using photo' : 'Using artwork'
 
   return (
-    <section aria-label="Botling identity" className="bs-identity-section">
+    <section aria-label="Implet identity" className="bs-identity-section">
       <div className="bs-identity-header">
         <div className="bs-identity-heading">
           <div className="bs-identity-title-row">
-            <span className="bs-identity-title">Botling</span>
-            <span className={`bs-mode-badge${isBotlingActive ? ' active' : ''}`}>{modeLabel}</span>
+            <span className="bs-identity-title">Implet</span>
+            <span className={`bs-mode-badge${isImpletActive ? ' active' : ''}`}>{modeLabel}</span>
           </div>
           <span className="bs-identity-desc">
-            {isBotlingActive
-              ? 'Live 3D Botling active. Turn off to return to artwork.'
-              : 'Turn on to use this Botling instead of Hermes artwork.'}
+            {isImpletActive
+              ? 'Live 3D Implet active. Turn off to return to artwork.'
+              : 'Turn on to use this Implet instead of Hermes artwork.'}
           </span>
         </div>
         <div className="bs-identity-switch">
           <label className="bs-motion-label" htmlFor={useSwitchId}>
-            Use Botling
+            Use Implet
           </label>
           <RenderSwitch
-            checked={isBotlingActive}
+            checked={isImpletActive}
             disabled={busy}
             id={useSwitchId}
-            label="Use Botling"
-            onChange={checked => void run(() => toggleUseBotling(checked))}
+            label="Use Implet"
+            onChange={checked => void run(() => toggleUseImplet(checked))}
           />
         </div>
       </div>
-      <BotlingStudio
+      <ImpletStudio
         value={dna}
         name={name}
         onChange={setDraft}
@@ -176,14 +176,14 @@ function Editor({ info }: { info: AgentIdentityInfo }) {
         stageSize={260}
         footerSlot={
           <div className="bs-actions">
-            {isBotlingActive ? (
+            {isImpletActive ? (
               <button
                 className="bs-btn primary"
                 type="button"
                 disabled={busy || !hasDraft}
                 onClick={() => void run(() => save())}
               >
-                Save Botling
+                Save Implet
               </button>
             ) : hasDraft ? (
               <button
@@ -192,7 +192,7 @@ function Editor({ info }: { info: AgentIdentityInfo }) {
                 disabled={busy}
                 onClick={() => void run(() => save())}
               >
-                Use &amp; Save Botling
+                Use &amp; Save Implet
               </button>
             ) : null}
             {hasDraft && (
@@ -215,8 +215,8 @@ function Editor({ info }: { info: AgentIdentityInfo }) {
               title={
                 !globalAnimated
                   ? 'Disabled globally in Settings → Appearance'
-                  : !isBotlingActive
-                    ? 'Turn on Use Botling to animate this agent'
+                  : !isImpletActive
+                    ? 'Turn on Use Implet to animate this agent'
                     : undefined
               }
             >
@@ -224,11 +224,11 @@ function Editor({ info }: { info: AgentIdentityInfo }) {
                 checked={!motionDisabled && agentAnimated}
                 disabled={motionDisabled}
                 id={motionSwitchId}
-                label="Animate this Botling"
+                label="Animate this Implet"
                 onChange={checked => setAgentAnimated(owner.profile, checked)}
               />
               <label className="bs-motion-label" htmlFor={motionSwitchId}>
-                Animate this Botling
+                Animate this Implet
                 {motionHint && <span className="bs-motion-hint">{motionHint}</span>}
               </label>
             </div>
