@@ -1465,33 +1465,19 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef } from "react";
 import { jsx as jsx2 } from "react/jsx-runtime";
 import { useCallback, useEffect as useEffect2, useMemo as useMemo2, useRef as useRef2, useState } from "react";
 
-// node_modules/lucide-react/dist/esm/createLucideIcon.js
+// node_modules/@implets/react/node_modules/lucide-react/dist/esm/createLucideIcon.js
 import { forwardRef as forwardRef2, createElement as createElement2 } from "react";
 
-// node_modules/lucide-react/dist/esm/shared/src/utils/mergeClasses.js
+// node_modules/@implets/react/node_modules/lucide-react/dist/esm/shared/src/utils.js
+var toKebabCase = (string) => string.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 var mergeClasses = (...classes) => classes.filter((className, index, array) => {
   return Boolean(className) && className.trim() !== "" && array.indexOf(className) === index;
 }).join(" ").trim();
 
-// node_modules/lucide-react/dist/esm/shared/src/utils/toKebabCase.js
-var toKebabCase = (string) => string.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
-
-// node_modules/lucide-react/dist/esm/shared/src/utils/toCamelCase.js
-var toCamelCase = (string) => string.replace(
-  /^([A-Z])|[\s-_]+(\w)/g,
-  (match, p1, p2) => p2 ? p2.toUpperCase() : p1.toLowerCase()
-);
-
-// node_modules/lucide-react/dist/esm/shared/src/utils/toPascalCase.js
-var toPascalCase = (string) => {
-  const camelCase = toCamelCase(string);
-  return camelCase.charAt(0).toUpperCase() + camelCase.slice(1);
-};
-
-// node_modules/lucide-react/dist/esm/Icon.js
+// node_modules/@implets/react/node_modules/lucide-react/dist/esm/Icon.js
 import { forwardRef, createElement } from "react";
 
-// node_modules/lucide-react/dist/esm/defaultAttributes.js
+// node_modules/@implets/react/node_modules/lucide-react/dist/esm/defaultAttributes.js
 var defaultAttributes = {
   xmlns: "http://www.w3.org/2000/svg",
   width: 24,
@@ -1504,17 +1490,7 @@ var defaultAttributes = {
   strokeLinejoin: "round"
 };
 
-// node_modules/lucide-react/dist/esm/shared/src/utils/hasA11yProp.js
-var hasA11yProp = (props) => {
-  for (const prop in props) {
-    if (prop.startsWith("aria-") || prop === "role" || prop === "title") {
-      return true;
-    }
-  }
-  return false;
-};
-
-// node_modules/lucide-react/dist/esm/Icon.js
+// node_modules/@implets/react/node_modules/lucide-react/dist/esm/Icon.js
 var Icon = forwardRef(
   ({
     color = "currentColor",
@@ -1525,45 +1501,42 @@ var Icon = forwardRef(
     children,
     iconNode,
     ...rest
-  }, ref) => createElement(
-    "svg",
-    {
-      ref,
-      ...defaultAttributes,
-      width: size,
-      height: size,
-      stroke: color,
-      strokeWidth: absoluteStrokeWidth ? Number(strokeWidth) * 24 / Number(size) : strokeWidth,
-      className: mergeClasses("lucide", className),
-      ...!children && !hasA11yProp(rest) && { "aria-hidden": "true" },
-      ...rest
-    },
-    [
-      ...iconNode.map(([tag, attrs]) => createElement(tag, attrs)),
-      ...Array.isArray(children) ? children : [children]
-    ]
-  )
+  }, ref) => {
+    return createElement(
+      "svg",
+      {
+        ref,
+        ...defaultAttributes,
+        width: size,
+        height: size,
+        stroke: color,
+        strokeWidth: absoluteStrokeWidth ? Number(strokeWidth) * 24 / Number(size) : strokeWidth,
+        className: mergeClasses("lucide", className),
+        ...rest
+      },
+      [
+        ...iconNode.map(([tag, attrs]) => createElement(tag, attrs)),
+        ...Array.isArray(children) ? children : [children]
+      ]
+    );
+  }
 );
 
-// node_modules/lucide-react/dist/esm/createLucideIcon.js
+// node_modules/@implets/react/node_modules/lucide-react/dist/esm/createLucideIcon.js
 var createLucideIcon = (iconName, iconNode) => {
   const Component = forwardRef2(
     ({ className, ...props }, ref) => createElement2(Icon, {
       ref,
       iconNode,
-      className: mergeClasses(
-        `lucide-${toKebabCase(toPascalCase(iconName))}`,
-        `lucide-${iconName}`,
-        className
-      ),
+      className: mergeClasses(`lucide-${toKebabCase(iconName)}`, className),
       ...props
     })
   );
-  Component.displayName = toPascalCase(iconName);
+  Component.displayName = `${iconName}`;
   return Component;
 };
 
-// node_modules/lucide-react/dist/esm/icons/dices.js
+// node_modules/@implets/react/node_modules/lucide-react/dist/esm/icons/dices.js
 var __iconNode = [
   ["rect", { width: "12", height: "12", x: "2", y: "10", rx: "2", ry: "2", key: "6agr2n" }],
   [
@@ -1575,36 +1548,36 @@ var __iconNode = [
   ["path", { d: "M15 6h.01", key: "cblpky" }],
   ["path", { d: "M18 9h.01", key: "2061c0" }]
 ];
-var Dices = createLucideIcon("dices", __iconNode);
+var Dices = createLucideIcon("Dices", __iconNode);
 
-// node_modules/lucide-react/dist/esm/icons/ellipsis.js
+// node_modules/@implets/react/node_modules/lucide-react/dist/esm/icons/ellipsis.js
 var __iconNode2 = [
   ["circle", { cx: "12", cy: "12", r: "1", key: "41hilf" }],
   ["circle", { cx: "19", cy: "12", r: "1", key: "1wjl8i" }],
   ["circle", { cx: "5", cy: "12", r: "1", key: "1pcz8c" }]
 ];
-var Ellipsis = createLucideIcon("ellipsis", __iconNode2);
+var Ellipsis = createLucideIcon("Ellipsis", __iconNode2);
 
-// node_modules/lucide-react/dist/esm/icons/lock-open.js
+// node_modules/@implets/react/node_modules/lucide-react/dist/esm/icons/lock-open.js
 var __iconNode3 = [
   ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
   ["path", { d: "M7 11V7a5 5 0 0 1 9.9-1", key: "1mm8w8" }]
 ];
-var LockOpen = createLucideIcon("lock-open", __iconNode3);
+var LockOpen = createLucideIcon("LockOpen", __iconNode3);
 
-// node_modules/lucide-react/dist/esm/icons/lock.js
+// node_modules/@implets/react/node_modules/lucide-react/dist/esm/icons/lock.js
 var __iconNode4 = [
   ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
   ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
 ];
-var Lock = createLucideIcon("lock", __iconNode4);
+var Lock = createLucideIcon("Lock", __iconNode4);
 
-// node_modules/lucide-react/dist/esm/icons/undo-2.js
+// node_modules/@implets/react/node_modules/lucide-react/dist/esm/icons/undo-2.js
 var __iconNode5 = [
   ["path", { d: "M9 14 4 9l5-5", key: "102s5s" }],
   ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11", key: "f3b9sd" }]
 ];
-var Undo2 = createLucideIcon("undo-2", __iconNode5);
+var Undo2 = createLucideIcon("Undo2", __iconNode5);
 
 // node_modules/@implets/react/dist/index.js
 import { Fragment, jsx as jsx22, jsxs as jsxs2 } from "react/jsx-runtime";
@@ -3481,12 +3454,8 @@ export {
 };
 /*! Bundled license information:
 
-lucide-react/dist/esm/shared/src/utils/mergeClasses.js:
-lucide-react/dist/esm/shared/src/utils/toKebabCase.js:
-lucide-react/dist/esm/shared/src/utils/toCamelCase.js:
-lucide-react/dist/esm/shared/src/utils/toPascalCase.js:
+lucide-react/dist/esm/shared/src/utils.js:
 lucide-react/dist/esm/defaultAttributes.js:
-lucide-react/dist/esm/shared/src/utils/hasA11yProp.js:
 lucide-react/dist/esm/Icon.js:
 lucide-react/dist/esm/createLucideIcon.js:
 lucide-react/dist/esm/icons/dices.js:
@@ -3496,7 +3465,7 @@ lucide-react/dist/esm/icons/lock.js:
 lucide-react/dist/esm/icons/undo-2.js:
 lucide-react/dist/esm/lucide-react.js:
   (**
-   * @license lucide-react v0.577.0 - ISC
+   * @license lucide-react v0.475.0 - ISC
    *
    * This source code is licensed under the ISC license.
    * See the LICENSE file in the root directory of this source tree.
