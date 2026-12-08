@@ -44,6 +44,16 @@ declare module '@hermes/plugin-sdk' {
   }
   export const AGENT_IDENTITY_AREA: string, AGENT_AVATAR_PROVIDER_AREA: string, AGENT_AVATAR_PICKER_AREA: string
   export const APPEARANCE_AREAS: { readonly extra: string } | undefined
+  export const Switch:
+    | ((props: {
+        'aria-label'?: string
+        checked?: boolean
+        disabled?: boolean
+        id?: string
+        onCheckedChange?: (checked: boolean) => void
+        size?: 'default' | 'xs'
+      }) => ReactNode)
+    | undefined
   export const ToggleRow:
     | ((props: {
         checked: boolean

@@ -113,31 +113,31 @@ it('supports global and per-agent animation switches and disables per-agent when
     </>
   )
   const globalToggle = screen.getByLabelText('Animate Botlings') as HTMLInputElement
-  const agentToggle = screen.getByLabelText(/Animate this Botling/i) as HTMLInputElement
+  const agentToggle = screen.getByRole('switch', { name: 'Animate this Botling' }) as HTMLButtonElement
   expect(globalToggle.checked).toBe(true)
-  expect(agentToggle.checked).toBe(true)
+  expect(agentToggle.getAttribute('aria-checked')).toBe('true')
   expect(agentToggle.disabled).toBe(false)
   expect(screen.getByTestId('botling-sage').getAttribute('data-animated')).toBe('true')
   expect(screen.getByTestId('botling-scout').getAttribute('data-animated')).toBe('true')
 
   // Turn off animation for just sage
   fireEvent.click(agentToggle)
-  expect(agentToggle.checked).toBe(false)
+  expect(agentToggle.getAttribute('aria-checked')).toBe('false')
   expect(screen.getByTestId('botling-sage').getAttribute('data-animated')).toBe('false')
   expect(screen.getByTestId('botling-scout').getAttribute('data-animated')).toBe('true')
 
-  // Turn global animation off -> scout also stops, per-agent switch is disabled & unchecked
+  // Turn global animation off -> scout also stops, per-agent switch is disabled & off
   fireEvent.click(globalToggle)
   expect(globalToggle.checked).toBe(false)
   expect(agentToggle.disabled).toBe(true)
-  expect(agentToggle.checked).toBe(false)
+  expect(agentToggle.getAttribute('aria-checked')).toBe('false')
   expect(screen.getByTestId('botling-sage').getAttribute('data-animated')).toBe('false')
   expect(screen.getByTestId('botling-scout').getAttribute('data-animated')).toBe('false')
 
   // Turn global back on -> scout resumes, sage remembers its off setting, per-agent re-enabled
   fireEvent.click(globalToggle)
   expect(agentToggle.disabled).toBe(false)
-  expect(agentToggle.checked).toBe(false)
+  expect(agentToggle.getAttribute('aria-checked')).toBe('false')
   expect(screen.getByTestId('botling-sage').getAttribute('data-animated')).toBe('false')
   expect(screen.getByTestId('botling-scout').getAttribute('data-animated')).toBe('true')
 

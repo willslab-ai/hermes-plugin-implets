@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { BotlingStudio } from '@botlings/react'
+import * as sdk from '@hermes/plugin-sdk'
 import {
   persistPortalAgentAppearance,
   syncAgentPortraitAsset,
@@ -13,6 +14,8 @@ function Editor({ info }: { info: AgentIdentityInfo }) {
   const { owner, name, shape, color, hasPhoto } = info
   const { globalAnimated, isAgentPreferenceEnabled, setAgentAnimated } = useMotionPrefs()
   const agentAnimated = isAgentPreferenceEnabled(owner.profile)
+  const motionSwitchId = useId()
+  const NativeSwitch = sdk.Switch
   const saved = editorDna(shape, name, color)
   const [draft, setDraft] = useState<string | null>(null)
   const [pending, setPending] = useState<{ shape: string; png: string } | null>(null)
@@ -78,19 +81,37 @@ function Editor({ info }: { info: AgentIdentityInfo }) {
                 {status}
               </span>
             )}
-            <label
+            <div
               className={`bs-motion-toggle${!globalAnimated ? ' disabled' : ''}`}
               title={!globalAnimated ? 'Disabled globally in Settings → Appearance' : undefined}
             >
-              <input
-                type="checkbox"
-                checked={globalAnimated && agentAnimated}
-                disabled={!globalAnimated}
-                onChange={e => setAgentAnimated(owner.profile, e.target.checked)}
-              />
-              <span>Animate this Botling</span>
-              {!globalAnimated && <span className="bs-motion-hint">(off globally)</span>}
-            </label>
+              {NativeSwitch ? (
+                <NativeSwitch
+                  aria-label="Animate this Botling"
+                  checked={globalAnimated && agentAnimated}
+                  disabled={!globalAnimated}
+                  id={motionSwitchId}
+                  onCheckedChange={checked => setAgentAnimated(owner.profile, checked)}
+                />
+              ) : (
+                <button
+                  aria-checked={globalAnimated && agentAnimated}
+                  aria-label="Animate this Botling"
+                  className={`bs-switch${globalAnimated && agentAnimated ? ' checked' : ''}`}
+                  disabled={!globalAnimated}
+                  id={motionSwitchId}
+                  onClick={() => setAgentAnimated(owner.profile, !agentAnimated)}
+                  role="switch"
+                  type="button"
+                >
+                  <span className="bs-switch-thumb" />
+                </button>
+              )}
+              <label className="bs-motion-label" htmlFor={motionSwitchId}>
+                Animate this Botling
+                {!globalAnimated && <span className="bs-motion-hint"> (off globally)</span>}
+              </label>
+            </div>
           </div>
         }
       />

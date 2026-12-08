@@ -24,23 +24,51 @@
 .botling-studio .bs-motion-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin-left: auto;
   font-size: 12px;
   color: var(--bs-fg);
-  cursor: pointer;
   user-select: none;
 }
-.botling-studio .bs-motion-toggle input {
-  accent-color: var(--bs-primary);
+.botling-studio .bs-motion-label {
   cursor: pointer;
 }
 .botling-studio .bs-motion-toggle.disabled,
-.botling-studio .bs-motion-toggle.disabled input {
+.botling-studio .bs-motion-toggle.disabled .bs-motion-label {
   opacity: 0.45;
   cursor: not-allowed;
 }
 .botling-studio .bs-motion-hint {
   font-size: 11px;
   color: var(--bs-muted);
+}
+.botling-studio .bs-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 36px;
+  height: 20px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--bs-border);
+  background: var(--bs-secondary);
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+.botling-studio .bs-switch.checked {
+  border-color: transparent;
+  background: var(--bs-primary);
+}
+.botling-studio .bs-switch:disabled {
+  cursor: not-allowed;
+}
+.botling-studio .bs-switch-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #ffffff;
+  transition: transform 140ms ease;
+}
+.botling-studio .bs-switch.checked .bs-switch-thumb {
+  transform: translateX(16px);
 }
