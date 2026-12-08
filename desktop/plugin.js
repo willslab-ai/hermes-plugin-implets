@@ -2370,15 +2370,20 @@ import {
 } from "@hermes/plugin-sdk";
 import { jsx as jsx4, jsxs as jsxs2 } from "react/jsx-runtime";
 async function applyDefaults({ owner }) {
-  const route = owner.connectionId ? {
-    connectionId: owner.connectionId,
-    profile: owner.profile,
-    targetProfile: owner.profile,
-    mode: owner.connectionId === "local" ? "local" : "remote"
-  } : owner.profile;
-  const { profiles } = await host.requestProfile(route, "profiles.list", {
+  const connectionId = owner.connectionId || host.state?.connectionId?.get?.() || null;
+  const list = connectionId ? await host.requestProfile(
+    {
+      connectionId,
+      profile: owner.profile,
+      targetProfile: owner.profile,
+      mode: connectionId === "local" ? "local" : "remote"
+    },
+    "profiles.list",
+    { include_sessions: false }
+  ) : host.request ? await host.request("profiles.list", { include_sessions: false }) : await host.requestProfile(owner.profile, "profiles.list", {
     include_sessions: false
   });
+  const profiles = list?.profiles ?? [];
   let count = 0;
   for (const row of profiles) {
     const meta = row.ui_meta?.["hermes-bots"];
@@ -2386,7 +2391,7 @@ async function applyDefaults({ owner }) {
     const shape = writeShape(editorDna(null, row.name));
     const portraitPng = await renderBotlingPng(shape);
     const result = await persistPortalAgentAppearance(
-      { ...owner, profile: row.name },
+      { ...owner, connectionId: connectionId ?? owner.connectionId, profile: row.name },
       { shape, image: null, portraitPng, onlyIfUncustomized: true }
     );
     if (result.error) throw new Error(row.name + ": " + result.error);
@@ -2428,30 +2433,32 @@ function Editor({ info }) {
     if (result.assetSynced) setPending(null);
     return result.error || "Portrait saved.";
   }
-  return /* @__PURE__ */ jsxs2("section", { "aria-label": "Botling identity", children: [
-    /* @__PURE__ */ jsx4(
-      BotlingStudio,
-      {
-        value: dna,
-        name,
-        onChange: setDraft,
-        showNameInput: false,
-        stageSize: 260,
-        footerSlot: /* @__PURE__ */ jsx4(
+  return /* @__PURE__ */ jsx4("section", { "aria-label": "Botling identity", children: /* @__PURE__ */ jsx4(
+    BotlingStudio,
+    {
+      value: dna,
+      name,
+      onChange: setDraft,
+      showNameInput: false,
+      stageSize: 260,
+      footerSlot: /* @__PURE__ */ jsxs2("div", { className: "bs-actions", children: [
+        /* @__PURE__ */ jsx4(
           "button",
           {
+            className: "bs-btn primary",
             type: "button",
             disabled: busy || !hasPhoto && matchesShape(shape ?? "") && dna === saved,
             onClick: () => void run(save),
             children: "Save Botling"
           }
-        )
-      }
-    ),
-    pending && /* @__PURE__ */ jsx4("button", { type: "button", disabled: busy, onClick: () => void run(retry), children: "Retry portrait" }),
-    /* @__PURE__ */ jsx4("button", { type: "button", disabled: busy, onClick: () => void run(() => applyDefaults(info)), children: "Apply Botlings to uncustomized agents" }),
-    /* @__PURE__ */ jsx4("span", { role: "status", children: status })
-  ] });
+        ),
+        draft !== null && /* @__PURE__ */ jsx4("button", { className: "bs-btn", type: "button", disabled: busy, onClick: () => setDraft(null), children: "Cancel" }),
+        pending && /* @__PURE__ */ jsx4("button", { className: "bs-btn", type: "button", disabled: busy, onClick: () => void run(retry), children: "Retry portrait" }),
+        /* @__PURE__ */ jsx4("button", { className: "bs-btn", type: "button", disabled: busy, onClick: () => void run(() => applyDefaults(info)), children: "Apply Botlings to uncustomized agents" }),
+        status && /* @__PURE__ */ jsx4("span", { className: "bs-status", role: "status", children: status })
+      ] })
+    }
+  ) });
 }
 function SettingsEditor() {
   const info = useAgentIdentity();
@@ -2471,7 +2478,7 @@ function PickerEditor({ name, color, shape, hasPhoto, onSelect }) {
       onChange: select,
       stageSize: 260,
       showNameInput: false,
-      footerSlot: (hasPhoto || !matchesShape(shape)) && /* @__PURE__ */ jsx5("button", { type: "button", onClick: () => select(dna), children: "Use this Botling" })
+      footerSlot: (hasPhoto || !matchesShape(shape)) && /* @__PURE__ */ jsx5("button", { className: "bs-btn primary", type: "button", onClick: () => select(dna), children: "Use this Botling" })
     }
   );
 }
@@ -3144,7 +3151,7 @@ var botling_studio_default = `.botling-exploded svg { overflow: visible; }\r
 `;
 
 // src/theme.css
-var theme_default = ".botling-studio,\n.botling-studio .bs-dna-bar {\n  --bs-card: var(--dt-card);\n  --bs-popover: var(--dt-popover);\n  --bs-secondary: var(--ui-bg-secondary);\n  --bs-border: var(--ui-stroke-secondary);\n  --bs-fg: var(--ui-text-primary);\n  --bs-muted: var(--ui-text-secondary);\n  --bs-ring: var(--ui-accent);\n  --bs-primary: var(--ui-accent);\n  --bs-code-bg: var(--dt-muted);\n  min-width: 0;\n}\n";
+var theme_default = ".botling-studio,\n.botling-studio .bs-dna-bar {\n  --bs-card: var(--dt-card);\n  --bs-popover: var(--dt-popover);\n  --bs-secondary: var(--ui-bg-secondary);\n  --bs-border: var(--ui-stroke-secondary);\n  --bs-fg: var(--ui-text-primary);\n  --bs-muted: var(--ui-text-secondary);\n  --bs-ring: var(--ui-accent);\n  --bs-primary: var(--ui-accent);\n  --bs-code-bg: var(--dt-muted);\n  min-width: 0;\n}\n.botling-studio .bs-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n.botling-studio .bs-status {\n  font-size: 11.5px;\n  color: var(--bs-muted);\n}\n";
 
 // src/styles.ts
 function mountStyles(ctx) {

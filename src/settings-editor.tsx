@@ -16,17 +16,24 @@ interface ProfileRow {
 }
 
 async function applyDefaults({ owner }: AgentIdentityInfo) {
-  const route = owner.connectionId
-    ? {
-        connectionId: owner.connectionId,
-        profile: owner.profile,
-        targetProfile: owner.profile,
-        mode: owner.connectionId === 'local' ? ('local' as const) : ('remote' as const)
-      }
-    : owner.profile
-  const { profiles } = await host.requestProfile<{ profiles: ProfileRow[] }>(route, 'profiles.list', {
-    include_sessions: false
-  })
+  const connectionId = owner.connectionId || host.state?.connectionId?.get?.() || null
+  const list = connectionId
+    ? await host.requestProfile<{ profiles?: ProfileRow[] }>(
+        {
+          connectionId,
+          profile: owner.profile,
+          targetProfile: owner.profile,
+          mode: connectionId === 'local' ? ('local' as const) : ('remote' as const)
+        },
+        'profiles.list',
+        { include_sessions: false }
+      )
+    : host.request
+      ? await host.request<{ profiles?: ProfileRow[] }>('profiles.list', { include_sessions: false })
+      : await host.requestProfile<{ profiles?: ProfileRow[] }>(owner.profile, 'profiles.list', {
+          include_sessions: false
+        })
+  const profiles = list?.profiles ?? []
   let count = 0
   for (const row of profiles) {
     const meta = row.ui_meta?.['hermes-bots']
@@ -34,7 +41,7 @@ async function applyDefaults({ owner }: AgentIdentityInfo) {
     const shape = writeShape(editorDna(null, row.name))
     const portraitPng = await renderBotlingPng(shape)
     const result = await persistPortalAgentAppearance(
-      { ...owner, profile: row.name },
+      { ...owner, connectionId: connectionId ?? owner.connectionId, profile: row.name },
       { shape, image: null, portraitPng, onlyIfUncustomized: true }
     )
     if (result.error) throw new Error(row.name + ': ' + result.error)
@@ -86,24 +93,36 @@ function Editor({ info }: { info: AgentIdentityInfo }) {
         showNameInput={false}
         stageSize={260}
         footerSlot={
-          <button
-            type="button"
-            disabled={busy || (!hasPhoto && matchesShape(shape ?? '') && dna === saved)}
-            onClick={() => void run(save)}
-          >
-            Save Botling
-          </button>
+          <div className="bs-actions">
+            <button
+              className="bs-btn primary"
+              type="button"
+              disabled={busy || (!hasPhoto && matchesShape(shape ?? '') && dna === saved)}
+              onClick={() => void run(save)}
+            >
+              Save Botling
+            </button>
+            {draft !== null && (
+              <button className="bs-btn" type="button" disabled={busy} onClick={() => setDraft(null)}>
+                Cancel
+              </button>
+            )}
+            {pending && (
+              <button className="bs-btn" type="button" disabled={busy} onClick={() => void run(retry)}>
+                Retry portrait
+              </button>
+            )}
+            <button className="bs-btn" type="button" disabled={busy} onClick={() => void run(() => applyDefaults(info))}>
+              Apply Botlings to uncustomized agents
+            </button>
+            {status && (
+              <span className="bs-status" role="status">
+                {status}
+              </span>
+            )}
+          </div>
         }
       />
-      {pending && (
-        <button type="button" disabled={busy} onClick={() => void run(retry)}>
-          Retry portrait
-        </button>
-      )}
-      <button type="button" disabled={busy} onClick={() => void run(() => applyDefaults(info))}>
-        Apply Botlings to uncustomized agents
-      </button>
-      <span role="status">{status}</span>
     </section>
   )
 }

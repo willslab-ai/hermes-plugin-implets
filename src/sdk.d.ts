@@ -49,11 +49,13 @@ declare module '@hermes/plugin-sdk' {
   ): Promise<Result>
   export function syncAgentPortraitAsset(owner: Owner, shape: string, portraitPng: string): Promise<Result>
   export const host: {
+    request?<T>(method: string, params?: Record<string, unknown>): Promise<T>
     requestProfile<T>(
       route: string | { connectionId: string; profile: string; targetProfile: string; mode: 'local' | 'remote' },
       method: string,
       params: Record<string, unknown>
     ): Promise<T>
+    state?: { connectionId?: { get?: () => string | null } }
   }
 }
 declare module '*.css' {

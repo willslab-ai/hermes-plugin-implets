@@ -14,7 +14,7 @@ export function PickerEditor({ name, color, shape, hasPhoto, onSelect }: AgentAv
       showNameInput={false}
       footerSlot={
         (hasPhoto || !matchesShape(shape)) && (
-          <button type="button" onClick={() => select(dna)}>
+          <button className="bs-btn primary" type="button" onClick={() => select(dna)}>
             Use this Botling
           </button>
         )
