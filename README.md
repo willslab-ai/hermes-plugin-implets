@@ -1,11 +1,34 @@
 # Botlings for Hermes Desktop
 
-Install this repository as a Desktop plugin in a Hermes build that supports the agent avatar provider and Identity contribution areas. The runtime loads the committed `desktop/plugin.js`. Enable Botlings in Plugins, then open Agent Settings → Identity to customize a portrait. Classic Create and Edit also show a Botling tab when the host supports it.
+Customizable 3D SVG [Botlings](https://github.com/willslab-ai/botlings) avatars and live **Botling Studio** editor packaged as a standalone, desktop-only plugin for Hermes Desktop — zero core patches, zero third-party dependencies in `hermes-agent`, and zero visual impact when disabled.
 
-Saving writes a namespaced shape and a static 160 × 160 PNG on the selected agent's gateway. Existing Botling and Grokbot shapes render when enabled. Uploaded photos take precedence. **Apply Botlings to uncustomized agents** assigns an explicit appearance to eligible profiles on the selected gateway. Disable the plugin to return to built-in artwork. Messages can still display the saved PNG.
+![Live Group Chat & Sidebar Cursor Tracking](./docs/after-group-chat-live.gif)
 
-## Local development
+![Live Botling Studio inside Agent Settings Identity slot](./docs/after-settings-studio-live.gif)
 
-Use Node 26. Run `npm ci`, `npm run build`, `npm run typecheck` and `npm test`. Commit the rebuilt bundle with source changes. Hermes Desktop's runtime integration test accepts the path to this bundle and a matching shape via `AVATAR_PLUGIN_BUNDLE` and `AVATAR_PLUGIN_SHAPE`.
+### Before & After (Stock Hermes vs. Botlings Plugin Enabled)
 
-Set `HERMES_CHECKOUT` to a Hermes checkout to include its Python Desktop admission validator in the plugin test run.
+![Before and After across Sidebar, Group Chat, Messages, and Notices](./docs/before-after-chat-and-groups.png)
+
+## How It Works
+
+Install this repository as a Desktop plugin in a Hermes build that exposes the `agent.avatarProvider` and `agent.identity` contribution areas. Hermes Desktop loads the committed, unminified `desktop/plugin.js` (~159 KB ESM, using only `@hermes/plugin-sdk` and `react*` externals, passing `hermes_cli/plugin_validate_desktop.py` with 0 forbidden findings and 0 review warnings).
+
+- Open **Agent Settings → General → Identity** to customize any agent with the live Botling Studio.
+- Saving writes a namespaced `botlings:v1:...` shape to `ui_meta['hermes-bots']` plus a canonical 160 × 160 static PNG to `profiles.set_asset('avatar')` so CLI, Web, and disabled-plugin notices stay crisp.
+- Existing legacy `v1:`, `botling:`, and `grokbot:` shapes render automatically when enabled. Uploaded photos always take precedence.
+- **Apply Botlings to uncustomized agents** assigns deterministic Botling portraits only to profiles that have no photo and no custom shape (CAS-protected).
+- Disable or uninstall the plugin at any time to cleanly remove its stylesheet (`ctx.onDispose`) and return to built-in Hermes artwork immediately.
+
+## Local Development
+
+Use Node 26. Run:
+
+```bash
+npm ci
+npm run build
+npm run typecheck
+npm test
+```
+
+Commit the rebuilt `desktop/plugin.js` alongside source changes. Set `HERMES_CHECKOUT` to a Hermes checkout to include `hermes_cli/plugin_validate_desktop.py` in `npm test`, or pass `AVATAR_PLUGIN_BUNDLE` and `AVATAR_PLUGIN_SHAPE` to Hermes Desktop's `agent-avatar-runtime.test.tsx`.

@@ -2355,9 +2355,10 @@ function BotlingStudio({
 
 // src/face.tsx
 import { jsx as jsx3 } from "react/jsx-runtime";
+var OPTICAL_STYLE = { transform: "scale(1.24)", transformOrigin: "center" };
 function BotlingAvatar({ shape, name, color, ...props }) {
   const config = readShape(shape, name, color);
-  return config ? /* @__PURE__ */ jsx3(Botling, { ...props, config, title: name }) : null;
+  return config ? /* @__PURE__ */ jsx3(Botling, { ...props, config, style: OPTICAL_STYLE, title: name }) : null;
 }
 
 // src/settings-editor.tsx
