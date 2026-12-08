@@ -1,5 +1,7 @@
 # Botlings for Hermes Desktop
 
+> **Compatibility note:** Requires the proposed Desktop agent avatar-provider seam (`agent.avatarProvider` + `agent.identity`), which is not yet included in a stock `NousResearch/hermes-agent` release. On builds without the seam, this plugin cleanly no-ops on load.
+
 Customizable 3D SVG [Botlings](https://github.com/willslab-ai/botlings) avatars and live **Botling Studio** editor packaged as a standalone, desktop-only plugin for Hermes Desktop — zero core patches, zero third-party dependencies in `hermes-agent`, and zero visual impact when disabled.
 
 ![Live Group Chat & Sidebar Cursor Tracking](./docs/after-group-chat-live.gif)

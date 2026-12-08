@@ -3169,6 +3169,7 @@ var plugin = {
   id: "botlings",
   name: "Botlings",
   register(ctx) {
+    if (!sdk.AGENT_AVATAR_PROVIDER_AREA) return;
     mountStyles(ctx);
     ctx.register({
       area: sdk.AGENT_AVATAR_PROVIDER_AREA,
@@ -3180,7 +3181,8 @@ var plugin = {
         render: BotlingAvatar
       }
     });
-    ctx.register({ area: sdk.AGENT_IDENTITY_AREA, id: "identity", render: () => /* @__PURE__ */ jsx6(SettingsEditor, {}) });
+    if (sdk.AGENT_IDENTITY_AREA)
+      ctx.register({ area: sdk.AGENT_IDENTITY_AREA, id: "identity", render: () => /* @__PURE__ */ jsx6(SettingsEditor, {}) });
     if (sdk.AGENT_AVATAR_PICKER_AREA)
       ctx.register({
         area: sdk.AGENT_AVATAR_PICKER_AREA,
