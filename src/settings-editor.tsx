@@ -1,54 +1,12 @@
 import { useState } from 'react'
 import { BotlingStudio } from '@botlings/react'
 import {
-  host,
   persistPortalAgentAppearance,
   syncAgentPortraitAsset,
   useAgentIdentity,
   type AgentIdentityInfo
 } from '@hermes/plugin-sdk'
 import { editorDna, matchesShape, renderBotlingPng, writeShape } from './dna'
-
-interface ProfileRow {
-  name: string
-  has_avatar?: boolean
-  ui_meta?: { 'hermes-bots'?: { shape?: string; imageKind?: string; image?: string } }
-}
-
-async function applyDefaults({ owner }: AgentIdentityInfo) {
-  const connectionId = owner.connectionId || host.state?.connectionId?.get?.() || null
-  const list = connectionId
-    ? await host.requestProfile<{ profiles?: ProfileRow[] }>(
-        {
-          connectionId,
-          profile: owner.profile,
-          targetProfile: owner.profile,
-          mode: connectionId === 'local' ? ('local' as const) : ('remote' as const)
-        },
-        'profiles.list',
-        { include_sessions: false }
-      )
-    : host.request
-      ? await host.request<{ profiles?: ProfileRow[] }>('profiles.list', { include_sessions: false })
-      : await host.requestProfile<{ profiles?: ProfileRow[] }>(owner.profile, 'profiles.list', {
-          include_sessions: false
-        })
-  const profiles = list?.profiles ?? []
-  let count = 0
-  for (const row of profiles) {
-    const meta = row.ui_meta?.['hermes-bots']
-    if (meta?.shape || meta?.image || meta?.imageKind === 'photo') continue
-    const shape = writeShape(editorDna(null, row.name))
-    const portraitPng = await renderBotlingPng(shape)
-    const result = await persistPortalAgentAppearance(
-      { ...owner, connectionId: connectionId ?? owner.connectionId, profile: row.name },
-      { shape, image: null, portraitPng, onlyIfUncustomized: true }
-    )
-    if (result.error) throw new Error(row.name + ': ' + result.error)
-    if (result.metadataSaved) count++
-  }
-  return 'Applied Botlings to ' + count + ' agents.'
-}
 
 function Editor({ info }: { info: AgentIdentityInfo }) {
   const { owner, name, shape, color, hasPhoto } = info
@@ -112,9 +70,6 @@ function Editor({ info }: { info: AgentIdentityInfo }) {
                 Retry portrait
               </button>
             )}
-            <button className="bs-btn" type="button" disabled={busy} onClick={() => void run(() => applyDefaults(info))}>
-              Apply Botlings to uncustomized agents
-            </button>
             {status && (
               <span className="bs-status" role="status">
                 {status}

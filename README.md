@@ -19,7 +19,6 @@ Install this repository as a Desktop plugin in a Hermes build that exposes the `
 - Open **Agent Settings → General → Identity** to customize any agent with the live Botling Studio.
 - Saving writes a namespaced `botlings:v1:...` shape to `ui_meta['hermes-bots']` plus a canonical 160 × 160 static PNG to `profiles.set_asset('avatar')` so CLI, Web, and disabled-plugin notices stay crisp.
 - Existing legacy `v1:`, `botling:`, and `grokbot:` shapes render automatically when enabled. Uploaded photos always take precedence.
-- **Apply Botlings to uncustomized agents** assigns deterministic Botling portraits only to profiles that have no photo and no custom shape (CAS-protected).
 - Disable or uninstall the plugin at any time to cleanly remove its stylesheet (`ctx.onDispose`) and return to built-in Hermes artwork immediately.
 
 ## Local Development

@@ -2364,42 +2364,11 @@ function BotlingAvatar({ shape, name, color, ...props }) {
 // src/settings-editor.tsx
 import { useState as useState2 } from "react";
 import {
-  host,
   persistPortalAgentAppearance,
   syncAgentPortraitAsset,
   useAgentIdentity
 } from "@hermes/plugin-sdk";
 import { jsx as jsx4, jsxs as jsxs2 } from "react/jsx-runtime";
-async function applyDefaults({ owner }) {
-  const connectionId = owner.connectionId || host.state?.connectionId?.get?.() || null;
-  const list = connectionId ? await host.requestProfile(
-    {
-      connectionId,
-      profile: owner.profile,
-      targetProfile: owner.profile,
-      mode: connectionId === "local" ? "local" : "remote"
-    },
-    "profiles.list",
-    { include_sessions: false }
-  ) : host.request ? await host.request("profiles.list", { include_sessions: false }) : await host.requestProfile(owner.profile, "profiles.list", {
-    include_sessions: false
-  });
-  const profiles = list?.profiles ?? [];
-  let count = 0;
-  for (const row of profiles) {
-    const meta = row.ui_meta?.["hermes-bots"];
-    if (meta?.shape || meta?.image || meta?.imageKind === "photo") continue;
-    const shape = writeShape(editorDna(null, row.name));
-    const portraitPng = await renderBotlingPng(shape);
-    const result = await persistPortalAgentAppearance(
-      { ...owner, connectionId: connectionId ?? owner.connectionId, profile: row.name },
-      { shape, image: null, portraitPng, onlyIfUncustomized: true }
-    );
-    if (result.error) throw new Error(row.name + ": " + result.error);
-    if (result.metadataSaved) count++;
-  }
-  return "Applied Botlings to " + count + " agents.";
-}
 function Editor({ info }) {
   const { owner, name, shape, color, hasPhoto } = info;
   const saved = editorDna(shape, name, color);
@@ -2455,7 +2424,6 @@ function Editor({ info }) {
         ),
         draft !== null && /* @__PURE__ */ jsx4("button", { className: "bs-btn", type: "button", disabled: busy, onClick: () => setDraft(null), children: "Cancel" }),
         pending && /* @__PURE__ */ jsx4("button", { className: "bs-btn", type: "button", disabled: busy, onClick: () => void run(retry), children: "Retry portrait" }),
-        /* @__PURE__ */ jsx4("button", { className: "bs-btn", type: "button", disabled: busy, onClick: () => void run(() => applyDefaults(info)), children: "Apply Botlings to uncustomized agents" }),
         status && /* @__PURE__ */ jsx4("span", { className: "bs-status", role: "status", children: status })
       ] })
     }
