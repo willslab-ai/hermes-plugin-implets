@@ -1,5 +1,5 @@
 {
-  "name": "hermes-plugin-botlings",
+  "name": "hermes-plugin-implets",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,8 +10,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@botlings/core": "^0.2.3",
-    "@botlings/react": "^0.2.2",
+    "@implets/core": "^0.4.0",
+    "@implets/react": "^0.4.0",
     "lucide-react": "0.577.0"
   },
   "devDependencies": {

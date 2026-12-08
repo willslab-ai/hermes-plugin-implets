@@ -8,7 +8,7 @@ await build({
   target: 'es2022',
   minify: false,
   jsx: 'automatic',
-  alias: { '@botlings/core': '@botlings/core/unminified' },
+  alias: { '@implets/core': '@implets/core/unminified' },
   external: ['@hermes/plugin-sdk', 'react', 'react/jsx-runtime', 'react/jsx-dev-runtime'],
   loader: { '.css': 'text' }
 })

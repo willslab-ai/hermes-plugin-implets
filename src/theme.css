@@ -57,8 +57,8 @@
   color: var(--ui-text-primary);
   user-select: none;
 }
-.botling-studio,
-.botling-studio .bs-dna-bar {
+.implet-studio,
+.implet-studio .bs-dna-bar {
   --bs-card: var(--dt-card);
   --bs-popover: var(--dt-popover);
   --bs-secondary: var(--ui-bg-secondary);
@@ -70,19 +70,19 @@
   --bs-code-bg: var(--dt-muted);
   min-width: 0;
 }
-.botling-studio .bs-actions {
+.implet-studio .bs-actions {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
   min-height: 30px;
 }
-.botling-studio .bs-actions .bs-btn {
+.implet-studio .bs-actions .bs-btn {
   height: 30px;
   flex-shrink: 0;
   white-space: nowrap;
 }
-.botling-studio .bs-status {
+.implet-studio .bs-status {
   flex: 1 1 0;
   min-width: 0;
   font-size: 11.5px;
@@ -91,7 +91,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.botling-studio .bs-motion-toggle {
+.implet-studio .bs-motion-toggle {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -102,19 +102,19 @@
   color: var(--bs-fg);
   user-select: none;
 }
-.botling-studio .bs-motion-label {
+.implet-studio .bs-motion-label {
   cursor: pointer;
 }
-.botling-studio .bs-motion-toggle.disabled,
-.botling-studio .bs-motion-toggle.disabled .bs-motion-label {
+.implet-studio .bs-motion-toggle.disabled,
+.implet-studio .bs-motion-toggle.disabled .bs-motion-label {
   opacity: 0.45;
   cursor: not-allowed;
 }
-.botling-studio .bs-motion-hint {
+.implet-studio .bs-motion-hint {
   font-size: 11px;
   color: var(--bs-muted);
 }
-.botling-studio .bs-switch {
+.implet-studio .bs-switch {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -127,20 +127,20 @@
   cursor: pointer;
   transition: background-color 140ms ease;
 }
-.botling-studio .bs-switch.checked {
+.implet-studio .bs-switch.checked {
   border-color: transparent;
   background: var(--bs-primary);
 }
-.botling-studio .bs-switch:disabled {
+.implet-studio .bs-switch:disabled {
   cursor: not-allowed;
 }
-.botling-studio .bs-switch-thumb {
+.implet-studio .bs-switch-thumb {
   width: 14px;
   height: 14px;
   border-radius: 999px;
   background: #ffffff;
   transition: transform 140ms ease;
 }
-.botling-studio .bs-switch.checked .bs-switch-thumb {
+.implet-studio .bs-switch.checked .bs-switch-thumb {
   transform: translateX(16px);
 }

@@ -3,7 +3,7 @@ import type { Owner, PluginContext, PluginStorage } from '@hermes/plugin-sdk'
 
 const GLOBAL_KEY = 'motion.global'
 const DISABLED_AGENTS_KEY = 'motion.disabledAgents'
-const REMEMBERED_BOTLING_PREFIX = 'remembered.botling.'
+const REMEMBERED_IMPLET_PREFIX = 'remembered.implet.'
 const REMEMBERED_ORB_PREFIX = 'remembered.orb.'
 
 interface MotionSnapshot {
@@ -24,13 +24,13 @@ function ownerStorageKey(owner: Owner): string {
   return `${owner.connectionId?.trim() || 'local'}::${normalizeAgentKey(owner.profile)}`
 }
 
-export function getRememberedBotling(owner: Owner): string | null {
-  const value = storage?.get<unknown>(REMEMBERED_BOTLING_PREFIX + ownerStorageKey(owner), null)
+export function getRememberedImplet(owner: Owner): string | null {
+  const value = storage?.get<unknown>(REMEMBERED_IMPLET_PREFIX + ownerStorageKey(owner), null)
   return typeof value === 'string' && value.trim() ? value.trim() : null
 }
 
-export function setRememberedBotling(owner: Owner, dna: string) {
-  if (dna.trim()) storage?.set(REMEMBERED_BOTLING_PREFIX + ownerStorageKey(owner), dna.trim())
+export function setRememberedImplet(owner: Owner, dna: string) {
+  if (dna.trim()) storage?.set(REMEMBERED_IMPLET_PREFIX + ownerStorageKey(owner), dna.trim())
 }
 
 export function getRememberedOrb(owner: Owner): string | null {
@@ -85,7 +85,7 @@ export function isAgentPreferenceEnabled(name: string): boolean {
   return !key || !snapshot.disabledAgents.has(key)
 }
 
-export function isBotlingAnimated(name: string): boolean {
+export function isImpletAnimated(name: string): boolean {
   return snapshot.globalAnimated && isAgentPreferenceEnabled(name)
 }
 
@@ -106,7 +106,7 @@ export function useMotionPrefs() {
       const key = normalizeAgentKey(name)
       return !key || !state.disabledAgents.has(key)
     },
-    isBotlingAnimated: (name: string) => {
+    isImpletAnimated: (name: string) => {
       const key = normalizeAgentKey(name)
       return state.globalAnimated && (!key || !state.disabledAgents.has(key))
     },

@@ -1,16 +1,16 @@
-# Botlings for Hermes Desktop
+# Implets for Hermes Desktop
 
 > **Compatibility note:** Requires the proposed Desktop agent avatar-provider seam (`agent.avatarProvider` + `agent.identity`), which is not yet included in a stock `NousResearch/hermes-agent` release. On builds without the seam, this plugin cleanly no-ops on load.
 
-Customizable 3D SVG [Botlings](https://github.com/willslab-ai/botlings) avatars and live **Botling Studio** editor packaged as a standalone, desktop-only plugin for Hermes Desktop — zero core patches, zero third-party dependencies in `hermes-agent`, and zero visual impact when disabled.
+Customizable 3D SVG [Implets](https://github.com/willslab-ai/implets) avatars and live **Implet Studio** editor packaged as a standalone, desktop-only plugin for Hermes Desktop — zero core patches, zero third-party dependencies in `hermes-agent`, and zero visual impact when disabled.
 
-![Live Botlings on the Hermes Desktop sidebar agent cards and group chat header following the cursor, while transcript avatars and the sidebar group stack stay static](./docs/after-group-chat-live.gif)
+![Live Implets on the Hermes Desktop sidebar agent cards and group chat header following the cursor, while transcript avatars and the sidebar group stack stay static](./docs/after-group-chat-live.gif)
 
-![Live Botling Studio in Hermes Desktop Agent Settings → General → Identity, above the stock Artwork row](./docs/after-settings-studio-live.gif)
+![Live Implet Studio in Hermes Desktop Agent Settings → General → Identity, above the stock Artwork row](./docs/after-settings-studio-live.gif)
 
-### Before & After (Stock Hermes vs. Botlings Plugin Enabled)
+### Before & After (Stock Hermes vs. Implets Plugin Enabled)
 
-![The same Hermes Desktop group chat view with no avatar plugin, then with hermes-plugin-botlings enabled](./docs/before-after-chat-and-groups.png)
+![The same Hermes Desktop group chat view with no avatar plugin, then with hermes-plugin-implets enabled](./docs/before-after-chat-and-groups.png)
 
 Stock view on its own: [`docs/before-stock.png`](./docs/before-stock.png).
 
@@ -20,10 +20,10 @@ Stock view on its own: [`docs/before-stock.png`](./docs/before-stock.png).
 
 Install this repository as a Desktop plugin in a Hermes build that exposes the `agent.avatarProvider` and `agent.identity` contribution areas. Hermes Desktop loads the committed, unminified `desktop/plugin.js` (~167 KB ESM, using only `@hermes/plugin-sdk` and `react*` externals, passing `hermes_cli/plugin_validate_desktop.py` with 0 forbidden findings and 0 review warnings).
 
-- Open **Agent Settings → General → Identity** to customize any agent with the live Botling Studio, and use the **Use Botling** switch to toggle cleanly between your remembered Botling and your previously chosen Hermes artwork.
-- Saving writes a namespaced `botlings:v1:...` shape to `ui_meta['hermes-bots']` plus a canonical 160 × 160 static PNG to `profiles.set_asset('avatar')` so CLI, Web, and disabled-plugin notices stay crisp.
-- Existing legacy `v1:`, `botling:`, and `grokbot:` shapes render automatically when enabled. Uploaded photos always take precedence.
-- Toggle **Animate Botlings** globally in **Settings → Appearance**, or toggle **Animate this Botling** per agent inside **Agent Settings → General → Identity** (automatically disabled when **Use Botling** or global animation is off).
+- Open **Agent Settings → General → Identity** to customize any agent with the live Implet Studio, and use the **Use Implet** switch to toggle cleanly between your remembered Implet and your previously chosen Hermes artwork.
+- Saving writes a namespaced `implets:v1:...` shape to `ui_meta['hermes-bots']` plus a canonical 160 × 160 static PNG to `profiles.set_asset('avatar')` so CLI, Web, and disabled-plugin notices stay crisp.
+- Shapes saved as `implets:v1:` or bare `v1:` DNA render automatically when enabled. Uploaded photos always take precedence.
+- Toggle **Animate Implets** globally in **Settings → Appearance**, or toggle **Animate this Implet** per agent inside **Agent Settings → General → Identity** (automatically disabled when **Use Implet** or global animation is off).
 - Disable or uninstall the plugin at any time to cleanly remove its stylesheet (`ctx.onDispose`) and return to built-in Hermes artwork immediately.
 
 ## Local Development
