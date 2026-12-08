@@ -2473,11 +2473,25 @@ function BotlingStudio({
 
 // src/face.tsx
 import { jsx as jsx3 } from "react/jsx-runtime";
-var OPTICAL_STYLE = { transform: "scale(1.24)", transformOrigin: "center" };
-function BotlingAvatar({ shape, name, color, animated, ...props }) {
+function opticalScale(size) {
+  if (size <= 20) return 1.2;
+  if (size <= 32) return 1.38;
+  return 1.26;
+}
+function BotlingAvatar({ shape, name, color, animated, size, ...props }) {
   const { isBotlingAnimated } = useMotionPrefs();
   const config = readShape(shape, name, color);
-  return config ? /* @__PURE__ */ jsx3(Botling, { ...props, animated: Boolean(animated && isBotlingAnimated(name)), config, style: OPTICAL_STYLE, title: name }) : null;
+  return config ? /* @__PURE__ */ jsx3(
+    Botling,
+    {
+      ...props,
+      animated: Boolean(animated && isBotlingAnimated(name)),
+      config,
+      size,
+      style: { transform: `scale(${opticalScale(size)})`, transformOrigin: "center" },
+      title: name
+    }
+  ) : null;
 }
 
 // src/settings-editor.tsx
