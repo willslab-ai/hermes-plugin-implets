@@ -1,6 +1,8 @@
 import * as sdk from '@hermes/plugin-sdk'
+import { AppearanceMotionSetting } from './appearance-settings'
 import { matchesShape, renderBotlingPng } from './dna'
 import { BotlingAvatar } from './face'
+import { initMotionPrefs } from './motion'
 import { SettingsEditor } from './settings-editor'
 import { PickerEditor } from './picker-editor'
 import { mountStyles } from './styles'
@@ -10,6 +12,7 @@ const plugin: sdk.HermesPlugin = {
   name: 'Botlings',
   register(ctx) {
     if (!sdk.AGENT_AVATAR_PROVIDER_AREA) return
+    initMotionPrefs(ctx)
     mountStyles(ctx)
     ctx.register({
       area: sdk.AGENT_AVATAR_PROVIDER_AREA,
@@ -23,6 +26,8 @@ const plugin: sdk.HermesPlugin = {
     })
     if (sdk.AGENT_IDENTITY_AREA)
       ctx.register({ area: sdk.AGENT_IDENTITY_AREA, id: 'identity', render: () => <SettingsEditor /> })
+    if (sdk.APPEARANCE_AREAS?.extra)
+      ctx.register({ area: sdk.APPEARANCE_AREAS.extra, id: 'motion', render: () => <AppearanceMotionSetting /> })
     if (sdk.AGENT_AVATAR_PICKER_AREA)
       ctx.register({
         area: sdk.AGENT_AVATAR_PICKER_AREA,

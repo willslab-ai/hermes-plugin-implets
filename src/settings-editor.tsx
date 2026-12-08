@@ -7,9 +7,12 @@ import {
   type AgentIdentityInfo
 } from '@hermes/plugin-sdk'
 import { editorDna, matchesShape, renderBotlingPng, writeShape } from './dna'
+import { useMotionPrefs } from './motion'
 
 function Editor({ info }: { info: AgentIdentityInfo }) {
   const { owner, name, shape, color, hasPhoto } = info
+  const { globalAnimated, isAgentPreferenceEnabled, setAgentAnimated } = useMotionPrefs()
+  const agentAnimated = isAgentPreferenceEnabled(owner.profile)
   const saved = editorDna(shape, name, color)
   const [draft, setDraft] = useState<string | null>(null)
   const [pending, setPending] = useState<{ shape: string; png: string } | null>(null)
@@ -75,6 +78,19 @@ function Editor({ info }: { info: AgentIdentityInfo }) {
                 {status}
               </span>
             )}
+            <label
+              className={`bs-motion-toggle${!globalAnimated ? ' disabled' : ''}`}
+              title={!globalAnimated ? 'Disabled globally in Settings → Appearance' : undefined}
+            >
+              <input
+                type="checkbox"
+                checked={globalAnimated && agentAnimated}
+                disabled={!globalAnimated}
+                onChange={e => setAgentAnimated(owner.profile, e.target.checked)}
+              />
+              <span>Animate this Botling</span>
+              {!globalAnimated && <span className="bs-motion-hint">(off globally)</span>}
+            </label>
           </div>
         }
       />

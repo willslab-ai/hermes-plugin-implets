@@ -2,6 +2,7 @@ import { vi } from 'vitest'
 export const AGENT_AVATAR_PROVIDER_AREA = 'agent.avatarProvider'
 export const AGENT_AVATAR_PICKER_AREA = 'agent.avatarPicker'
 export const AGENT_IDENTITY_AREA = 'agent.identity'
+export const APPEARANCE_AREAS = { extra: 'appearance.extra' } as const
 export const useAgentIdentity = vi.fn()
 export const persistPortalAgentAppearance = vi.fn()
 export const syncAgentPortraitAsset = vi.fn()

@@ -1,5 +1,102 @@
 // src/index.tsx
+import * as sdk2 from "@hermes/plugin-sdk";
+
+// src/appearance-settings.tsx
 import * as sdk from "@hermes/plugin-sdk";
+
+// src/motion.ts
+import { useSyncExternalStore } from "react";
+var GLOBAL_KEY = "motion.global";
+var DISABLED_AGENTS_KEY = "motion.disabledAgents";
+var storage;
+var snapshot = { globalAnimated: true, disabledAgents: /* @__PURE__ */ new Set() };
+var listeners = /* @__PURE__ */ new Set();
+function normalizeAgentKey(name) {
+  const key = name.trim().toLowerCase();
+  return key === "hermes" ? "default" : key;
+}
+function emit(next) {
+  snapshot = next;
+  for (const listener of listeners) listener();
+}
+function initMotionPrefs(ctx) {
+  storage = ctx.storage;
+  const globalAnimated = storage?.get(GLOBAL_KEY, true) !== false;
+  const rawList = storage?.get(DISABLED_AGENTS_KEY, []);
+  const disabled = new Set(
+    Array.isArray(rawList) ? rawList.filter((v) => typeof v === "string" && Boolean(v.trim())).map(normalizeAgentKey) : []
+  );
+  emit({ globalAnimated, disabledAgents: disabled });
+  ctx.onDispose(() => {
+    storage = void 0;
+    emit({ globalAnimated: true, disabledAgents: /* @__PURE__ */ new Set() });
+  });
+}
+function setGlobalAnimated(enabled) {
+  storage?.set(GLOBAL_KEY, enabled);
+  emit({ ...snapshot, globalAnimated: enabled });
+}
+function setAgentAnimated(name, enabled) {
+  const key = normalizeAgentKey(name);
+  if (!key) return;
+  const next = new Set(snapshot.disabledAgents);
+  if (enabled) next.delete(key);
+  else next.add(key);
+  storage?.set(DISABLED_AGENTS_KEY, [...next]);
+  emit({ ...snapshot, disabledAgents: next });
+}
+function subscribe(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+function getSnapshot() {
+  return snapshot;
+}
+function useMotionPrefs() {
+  const state = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  return {
+    globalAnimated: state.globalAnimated,
+    isAgentPreferenceEnabled: (name) => {
+      const key = normalizeAgentKey(name);
+      return !key || !state.disabledAgents.has(key);
+    },
+    isBotlingAnimated: (name) => {
+      const key = normalizeAgentKey(name);
+      return state.globalAnimated && (!key || !state.disabledAgents.has(key));
+    },
+    setGlobalAnimated,
+    setAgentAnimated
+  };
+}
+
+// src/appearance-settings.tsx
+import { jsx, jsxs } from "react/jsx-runtime";
+function AppearanceMotionSetting() {
+  const { globalAnimated, setGlobalAnimated: setGlobalAnimated2 } = useMotionPrefs();
+  const ToggleRow2 = sdk.ToggleRow;
+  if (ToggleRow2) {
+    return /* @__PURE__ */ jsx(
+      ToggleRow2,
+      {
+        checked: globalAnimated,
+        description: "Let Botling avatars follow your cursor, blink, and react to moods across Hermes. Turn off for still 3D portraits everywhere.",
+        label: "Animate Botlings",
+        onChange: setGlobalAnimated2
+      }
+    );
+  }
+  return /* @__PURE__ */ jsxs("label", { className: "bs-motion-toggle", children: [
+    /* @__PURE__ */ jsx(
+      "input",
+      {
+        type: "checkbox",
+        checked: globalAnimated,
+        onChange: (e) => setGlobalAnimated2(e.target.checked)
+      }
+    ),
+    /* @__PURE__ */ jsx("span", { children: "Animate Botlings" })
+  ] });
+}
 
 // node_modules/@botlings/core/dist/index.unminified.js
 function itemLabels(items, overrides = {}) {
@@ -1293,7 +1390,7 @@ async function renderBotlingPng(shape, name = "agent", color) {
 
 // node_modules/@botlings/react/dist/index.js
 import { useEffect, useId, useLayoutEffect, useMemo, useRef } from "react";
-import { jsx } from "react/jsx-runtime";
+import { jsx as jsx2 } from "react/jsx-runtime";
 import { useCallback, useEffect as useEffect2, useMemo as useMemo2, useRef as useRef2, useState } from "react";
 
 // node_modules/@botlings/react/node_modules/lucide-react/dist/esm/createLucideIcon.js
@@ -1411,7 +1508,7 @@ var __iconNode5 = [
 var Undo2 = createLucideIcon("Undo2", __iconNode5);
 
 // node_modules/@botlings/react/dist/index.js
-import { Fragment, jsx as jsx2, jsxs } from "react/jsx-runtime";
+import { Fragment, jsx as jsx22, jsxs as jsxs2 } from "react/jsx-runtime";
 var useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 function useSvgId(prefix) {
   const id = useId();
@@ -1470,7 +1567,7 @@ function Botling({
       getLookTarget: () => lookPoint(lookAtRef.current)
     });
   }, [svgMarkup, animated, waveDelayMs, sleepOnTabBlur]);
-  return /* @__PURE__ */ jsx(
+  return /* @__PURE__ */ jsx2(
     "span",
     {
       ref: hostRef,
@@ -1546,7 +1643,7 @@ function SegControl({
   ariaLabel,
   style
 }) {
-  return /* @__PURE__ */ jsx2("div", { className: "bs-seg", role: ariaLabel ? "group" : void 0, "aria-label": ariaLabel, style, children: options.map(([id, lbl]) => /* @__PURE__ */ jsx2(
+  return /* @__PURE__ */ jsx22("div", { className: "bs-seg", role: ariaLabel ? "group" : void 0, "aria-label": ariaLabel, style, children: options.map(([id, lbl]) => /* @__PURE__ */ jsx22(
     "button",
     {
       type: "button",
@@ -1564,15 +1661,15 @@ function TileGrid({
   activeId,
   onSelect
 }) {
-  return /* @__PURE__ */ jsx2("div", { className: `bs-tiles cols-${cols}`, children: items.map((item) => /* @__PURE__ */ jsxs(
+  return /* @__PURE__ */ jsx22("div", { className: `bs-tiles cols-${cols}`, children: items.map((item) => /* @__PURE__ */ jsxs2(
     "button",
     {
       type: "button",
       className: `bs-tile${activeId === item.id ? " active" : ""}`,
       onClick: () => onSelect(item.id),
       children: [
-        item.svg ? /* @__PURE__ */ jsx2("span", { dangerouslySetInnerHTML: { __html: item.svg } }) : /* @__PURE__ */ jsx2("span", { className: "bs-none-glyph", children: "\u2205" }),
-        /* @__PURE__ */ jsx2("span", { className: "bs-tile-lbl", children: item.label })
+        item.svg ? /* @__PURE__ */ jsx22("span", { dangerouslySetInnerHTML: { __html: item.svg } }) : /* @__PURE__ */ jsx22("span", { className: "bs-none-glyph", children: "\u2205" }),
+        /* @__PURE__ */ jsx22("span", { className: "bs-tile-lbl", children: item.label })
       ]
     },
     item.id || "none"
@@ -1613,9 +1710,9 @@ function BotlingDnaBar({
     [flashToast]
   );
   const shownToast = localToast || externalToast;
-  return /* @__PURE__ */ jsxs("div", { className: ["bs-dna-bar", className].filter(Boolean).join(" "), children: [
-    /* @__PURE__ */ jsx2("span", { className: "bs-dna-tag", children: "DNA" }),
-    /* @__PURE__ */ jsx2(
+  return /* @__PURE__ */ jsxs2("div", { className: ["bs-dna-bar", className].filter(Boolean).join(" "), children: [
+    /* @__PURE__ */ jsx22("span", { className: "bs-dna-tag", children: "DNA" }),
+    /* @__PURE__ */ jsx22(
       "input",
       {
         className: "bs-dna-input",
@@ -1640,10 +1737,10 @@ function BotlingDnaBar({
         }
       }
     ),
-    /* @__PURE__ */ jsx2("button", { type: "button", className: "bs-btn", onClick: () => void copyText(displayDna, "Copied Botling DNA!"), children: "Copy DNA" }),
-    /* @__PURE__ */ jsx2("button", { type: "button", className: "bs-btn primary", onClick: () => void copyText(staticExportSvg, "Copied standalone SVG!"), children: "Copy SVG" }),
+    /* @__PURE__ */ jsx22("button", { type: "button", className: "bs-btn", onClick: () => void copyText(displayDna, "Copied Botling DNA!"), children: "Copy DNA" }),
+    /* @__PURE__ */ jsx22("button", { type: "button", className: "bs-btn primary", onClick: () => void copyText(staticExportSvg, "Copied standalone SVG!"), children: "Copy SVG" }),
     extraExportActions?.({ dna: displayDna, config: resolvedConfig, name, svg: staticExportSvg }),
-    shownToast && /* @__PURE__ */ jsx2("span", { role: "status", "aria-live": "polite", style: { fontSize: 11, color: "#60a5fa", fontWeight: 600 }, children: shownToast })
+    shownToast && /* @__PURE__ */ jsx22("span", { role: "status", "aria-live": "polite", style: { fontSize: 11, color: "#60a5fa", fontWeight: 600 }, children: shownToast })
   ] });
 }
 function SizeSlider({
@@ -1659,11 +1756,11 @@ function SizeSlider({
   const idx = nearestStepIndex(value, steps);
   const fmt = (i) => tags ? tags[i] : `${Math.round(steps[i] * 100)}%`;
   const pushedRef = useRef2(false);
-  return /* @__PURE__ */ jsxs("div", { className: "bs-slider", children: [
-    /* @__PURE__ */ jsx2("span", { className: "bs-slider-end", children: fmt(0) }),
-    /* @__PURE__ */ jsxs("div", { className: "bs-slider-track-wrap", children: [
-      /* @__PURE__ */ jsx2("div", { className: "bs-slider-track", children: /* @__PURE__ */ jsx2("div", { className: "bs-slider-fill", style: { width: `${idx / Math.max(1, steps.length - 1) * 100}%` } }) }),
-      /* @__PURE__ */ jsx2(
+  return /* @__PURE__ */ jsxs2("div", { className: "bs-slider", children: [
+    /* @__PURE__ */ jsx22("span", { className: "bs-slider-end", children: fmt(0) }),
+    /* @__PURE__ */ jsxs2("div", { className: "bs-slider-track-wrap", children: [
+      /* @__PURE__ */ jsx22("div", { className: "bs-slider-track", children: /* @__PURE__ */ jsx22("div", { className: "bs-slider-fill", style: { width: `${idx / Math.max(1, steps.length - 1) * 100}%` } }) }),
+      /* @__PURE__ */ jsx22(
         "input",
         {
           type: "range",
@@ -1687,8 +1784,8 @@ function SizeSlider({
         }
       )
     ] }),
-    /* @__PURE__ */ jsx2("span", { className: "bs-slider-end", children: fmt(steps.length - 1) }),
-    /* @__PURE__ */ jsx2(
+    /* @__PURE__ */ jsx22("span", { className: "bs-slider-end", children: fmt(steps.length - 1) }),
+    /* @__PURE__ */ jsx22(
       "button",
       {
         type: "button",
@@ -1861,7 +1958,7 @@ function BotlingStudio({
     });
     const swatch = (hex, title, val) => {
       const active = !isAuto2 && normalizeHex(resolvedHex) === hex.toLowerCase();
-      return /* @__PURE__ */ jsx2(
+      return /* @__PURE__ */ jsx22(
         "button",
         {
           type: "button",
@@ -1874,8 +1971,8 @@ function BotlingStudio({
         hex
       );
     };
-    return /* @__PURE__ */ jsxs("div", { className: "bs-color-wrap", onClick: (e) => e.stopPropagation(), children: [
-      /* @__PURE__ */ jsxs(
+    return /* @__PURE__ */ jsxs2("div", { className: "bs-color-wrap", onClick: (e) => e.stopPropagation(), children: [
+      /* @__PURE__ */ jsxs2(
         "button",
         {
           type: "button",
@@ -1886,36 +1983,36 @@ function BotlingStudio({
             setOpenColorSlot(isOpen ? null : slot);
           },
           children: [
-            /* @__PURE__ */ jsx2("span", { className: `bs-chip-dot${isAuto2 ? " is-auto" : ""}`, style: { background: resolvedHex } }),
-            !compact && /* @__PURE__ */ jsx2("span", { children: isBody ? labelForBodyColor(config.color) : labelForItemColor(rawColor) }),
-            /* @__PURE__ */ jsx2("span", { style: { fontSize: 9, opacity: 0.65 }, children: "\u25BE" })
+            /* @__PURE__ */ jsx22("span", { className: `bs-chip-dot${isAuto2 ? " is-auto" : ""}`, style: { background: resolvedHex } }),
+            !compact && /* @__PURE__ */ jsx22("span", { children: isBody ? labelForBodyColor(config.color) : labelForItemColor(rawColor) }),
+            /* @__PURE__ */ jsx22("span", { style: { fontSize: 9, opacity: 0.65 }, children: "\u25BE" })
           ]
         }
       ),
-      isOpen && /* @__PURE__ */ jsxs("div", { className: "bs-popover", children: [
-        /* @__PURE__ */ jsxs("div", { className: "bs-pop-head", children: [
-          /* @__PURE__ */ jsx2("span", { children: SLOT_POP_TITLES[slot] }),
-          /* @__PURE__ */ jsx2("button", { type: "button", className: "bs-btn", style: { padding: "2px 7px", fontSize: 11 }, onClick: () => setOpenColorSlot(null), children: "Done" })
+      isOpen && /* @__PURE__ */ jsxs2("div", { className: "bs-popover", children: [
+        /* @__PURE__ */ jsxs2("div", { className: "bs-pop-head", children: [
+          /* @__PURE__ */ jsx22("span", { children: SLOT_POP_TITLES[slot] }),
+          /* @__PURE__ */ jsx22("button", { type: "button", className: "bs-btn", style: { padding: "2px 7px", fontSize: 11 }, onClick: () => setOpenColorSlot(null), children: "Done" })
         ] }),
-        !isBody && /* @__PURE__ */ jsxs("button", { type: "button", className: `bs-pop-auto${isAuto2 ? " active" : ""}`, onClick: () => setSlotColor("auto"), children: [
-          /* @__PURE__ */ jsx2("span", { className: "bs-chip-dot is-auto", style: { background: autoHex } }),
-          /* @__PURE__ */ jsx2("span", { style: { flex: 1, fontSize: 11.5, fontWeight: 600 }, children: "Auto" }),
-          isAuto2 && /* @__PURE__ */ jsx2("span", { children: "\u2713" })
+        !isBody && /* @__PURE__ */ jsxs2("button", { type: "button", className: `bs-pop-auto${isAuto2 ? " active" : ""}`, onClick: () => setSlotColor("auto"), children: [
+          /* @__PURE__ */ jsx22("span", { className: "bs-chip-dot is-auto", style: { background: autoHex } }),
+          /* @__PURE__ */ jsx22("span", { style: { flex: 1, fontSize: 11.5, fontWeight: 600 }, children: "Auto" }),
+          isAuto2 && /* @__PURE__ */ jsx22("span", { children: "\u2713" })
         ] }),
-        colorsOnBot.length > 0 && /* @__PURE__ */ jsxs("div", { children: [
-          /* @__PURE__ */ jsx2("div", { className: "bs-pop-sec-lbl", children: "On this bot" }),
-          /* @__PURE__ */ jsx2("div", { className: "bs-swatches-inline", children: colorsOnBot.map((e) => swatch(e.hex, `${e.label} (${e.hex.toUpperCase()})`, isBody ? e.hex : canonicalItemColor(e.hex))) })
+        colorsOnBot.length > 0 && /* @__PURE__ */ jsxs2("div", { children: [
+          /* @__PURE__ */ jsx22("div", { className: "bs-pop-sec-lbl", children: "On this bot" }),
+          /* @__PURE__ */ jsx22("div", { className: "bs-swatches-inline", children: colorsOnBot.map((e) => swatch(e.hex, `${e.label} (${e.hex.toUpperCase()})`, isBody ? e.hex : canonicalItemColor(e.hex))) })
         ] }),
-        /* @__PURE__ */ jsxs("div", { children: [
-          /* @__PURE__ */ jsx2("div", { className: "bs-pop-sec-lbl", children: "Presets" }),
-          /* @__PURE__ */ jsx2("div", { className: `bs-swatches ${isBody ? "cols-6" : "cols-5"}`, children: (isBody ? BODY_PRESETS : ITEM_PRESETS).map(
+        /* @__PURE__ */ jsxs2("div", { children: [
+          /* @__PURE__ */ jsx22("div", { className: "bs-pop-sec-lbl", children: "Presets" }),
+          /* @__PURE__ */ jsx22("div", { className: `bs-swatches ${isBody ? "cols-6" : "cols-5"}`, children: (isBody ? BODY_PRESETS : ITEM_PRESETS).map(
             (pr) => swatch(pr.hex, pr.name, isBody ? pr.hex : pr.id ?? pr.hex)
           ) })
         ] }),
-        /* @__PURE__ */ jsxs("div", { children: [
-          /* @__PURE__ */ jsx2("div", { className: "bs-pop-sec-lbl", children: "Custom color" }),
-          /* @__PURE__ */ jsxs("div", { className: "bs-hex-row", children: [
-            /* @__PURE__ */ jsx2(
+        /* @__PURE__ */ jsxs2("div", { children: [
+          /* @__PURE__ */ jsx22("div", { className: "bs-pop-sec-lbl", children: "Custom color" }),
+          /* @__PURE__ */ jsxs2("div", { className: "bs-hex-row", children: [
+            /* @__PURE__ */ jsx22(
               "input",
               {
                 type: "color",
@@ -1925,7 +2022,7 @@ function BotlingStudio({
                 onChange: (e) => setSlotColor(isBody ? e.target.value : canonicalItemColor(e.target.value))
               }
             ),
-            /* @__PURE__ */ jsx2(
+            /* @__PURE__ */ jsx22(
               "input",
               {
                 type: "text",
@@ -1999,19 +2096,19 @@ function BotlingStudio({
       ...baseIds.map((id) => ({ id, label: labels[id] })),
       ...packItems.map((p) => ({ id: p.token, label: p.item.label }))
     ];
-    return /* @__PURE__ */ jsxs(Fragment, { children: [
-      /* @__PURE__ */ jsxs("div", { className: "bs-slot-hdr", children: [
-        /* @__PURE__ */ jsxs("div", { className: "bs-slot-title-wrap", children: [
-          /* @__PURE__ */ jsx2("span", { className: "bs-slot-title", children: title }),
-          /* @__PURE__ */ jsxs("span", { className: "bs-slot-active", children: [
+    return /* @__PURE__ */ jsxs2(Fragment, { children: [
+      /* @__PURE__ */ jsxs2("div", { className: "bs-slot-hdr", children: [
+        /* @__PURE__ */ jsxs2("div", { className: "bs-slot-title-wrap", children: [
+          /* @__PURE__ */ jsx22("span", { className: "bs-slot-title", children: title }),
+          /* @__PURE__ */ jsxs2("span", { className: "bs-slot-active", children: [
             "\xB7 ",
             activeLabel
           ] })
         ] }),
-        /* @__PURE__ */ jsxs("div", { className: `bs-slot-controls${equipped ? "" : " disabled"}`, children: [
+        /* @__PURE__ */ jsxs2("div", { className: `bs-slot-controls${equipped ? "" : " disabled"}`, children: [
           extraControl,
           renderColorControl(slot, !equipped, true),
-          wisdomKey && /* @__PURE__ */ jsx2(
+          wisdomKey && /* @__PURE__ */ jsx22(
             "button",
             {
               type: "button",
@@ -2022,7 +2119,7 @@ function BotlingStudio({
               children: "Wisdom"
             }
           ),
-          /* @__PURE__ */ jsx2(
+          /* @__PURE__ */ jsx22(
             SizeSlider,
             {
               steps: BOTLING_ITEM_SCALE_STEPS,
@@ -2040,7 +2137,7 @@ function BotlingStudio({
         ] })
       ] }),
       filterBar,
-      /* @__PURE__ */ jsx2(
+      /* @__PURE__ */ jsx22(
         TileGrid,
         {
           cols,
@@ -2063,7 +2160,7 @@ function BotlingStudio({
     ...headPack.map((p) => ({ id: p.token, label: p.item.label }))
   ];
   const effectiveTint = config.glassesTint === "auto" ? config.glasses === "shades" ? "sun" : "clear" : config.glassesTint;
-  return /* @__PURE__ */ jsxs(
+  return /* @__PURE__ */ jsxs2(
     "div",
     {
       ref: rootRef,
@@ -2073,9 +2170,9 @@ function BotlingStudio({
         if (openMenu) setOpenMenu(false);
       },
       children: [
-        /* @__PURE__ */ jsxs("div", { className: "bs-grid", children: [
-          /* @__PURE__ */ jsx2("div", { className: "bs-rail", children: TABS.map(([id, lbl]) => /* @__PURE__ */ jsxs("div", { className: "bs-rail-row", children: [
-            /* @__PURE__ */ jsx2(
+        /* @__PURE__ */ jsxs2("div", { className: "bs-grid", children: [
+          /* @__PURE__ */ jsx22("div", { className: "bs-rail", children: TABS.map(([id, lbl]) => /* @__PURE__ */ jsxs2("div", { className: "bs-rail-row", children: [
+            /* @__PURE__ */ jsx22(
               "button",
               {
                 type: "button",
@@ -2087,7 +2184,7 @@ function BotlingStudio({
                 children: lbl
               }
             ),
-            /* @__PURE__ */ jsx2(
+            /* @__PURE__ */ jsx22(
               "button",
               {
                 type: "button",
@@ -2096,12 +2193,12 @@ function BotlingStudio({
                 "aria-label": locks[id] ? `Unlock ${lbl}` : `Lock ${lbl} during Randomize`,
                 title: locks[id] ? `Unlock ${lbl}` : `Lock ${lbl} during Randomize`,
                 onClick: () => setLocks((p) => ({ ...p, [id]: !p[id] })),
-                children: locks[id] ? /* @__PURE__ */ jsx2(Lock, { size: 13 }) : /* @__PURE__ */ jsx2(LockOpen, { size: 13 })
+                children: locks[id] ? /* @__PURE__ */ jsx22(Lock, { size: 13 }) : /* @__PURE__ */ jsx22(LockOpen, { size: 13 })
               }
             )
           ] }, id)) }),
-          /* @__PURE__ */ jsx2("div", { className: "bs-stage-col", children: /* @__PURE__ */ jsxs("div", { style: { minHeight: `min(100cqi, ${stageSize + 8}px)` }, className: `bs-stage${backdrop !== "soft" ? ` bg-${backdrop}` : ""}`, children: [
-            /* @__PURE__ */ jsx2("div", { className: "bs-tl", children: /* @__PURE__ */ jsx2("div", { className: "bs-bg-dots", title: "Stage backdrop", children: BACKDROPS.map(([id, tip]) => /* @__PURE__ */ jsx2(
+          /* @__PURE__ */ jsx22("div", { className: "bs-stage-col", children: /* @__PURE__ */ jsxs2("div", { style: { minHeight: `min(100cqi, ${stageSize + 8}px)` }, className: `bs-stage${backdrop !== "soft" ? ` bg-${backdrop}` : ""}`, children: [
+            /* @__PURE__ */ jsx22("div", { className: "bs-tl", children: /* @__PURE__ */ jsx22("div", { className: "bs-bg-dots", title: "Stage backdrop", children: BACKDROPS.map(([id, tip]) => /* @__PURE__ */ jsx22(
               "button",
               {
                 type: "button",
@@ -2111,11 +2208,11 @@ function BotlingStudio({
               },
               id
             )) }) }),
-            /* @__PURE__ */ jsxs("div", { className: "bs-tr", children: [
-              /* @__PURE__ */ jsx2("button", { type: "button", className: "bs-btn icon", title: `Undo (${undoStack.length})`, disabled: !undoStack.length, onClick: handleUndo, children: /* @__PURE__ */ jsx2(Undo2, { size: 16 }) }),
-              /* @__PURE__ */ jsx2("button", { type: "button", className: "bs-btn icon", title: "Randomize unlocked slots", onClick: randomize, children: /* @__PURE__ */ jsx2(Dices, { size: 16 }) }),
-              /* @__PURE__ */ jsxs("div", { className: "bs-menu-anchor", onClick: (e) => e.stopPropagation(), children: [
-                /* @__PURE__ */ jsx2(
+            /* @__PURE__ */ jsxs2("div", { className: "bs-tr", children: [
+              /* @__PURE__ */ jsx22("button", { type: "button", className: "bs-btn icon", title: `Undo (${undoStack.length})`, disabled: !undoStack.length, onClick: handleUndo, children: /* @__PURE__ */ jsx22(Undo2, { size: 16 }) }),
+              /* @__PURE__ */ jsx22("button", { type: "button", className: "bs-btn icon", title: "Randomize unlocked slots", onClick: randomize, children: /* @__PURE__ */ jsx22(Dices, { size: 16 }) }),
+              /* @__PURE__ */ jsxs2("div", { className: "bs-menu-anchor", onClick: (e) => e.stopPropagation(), children: [
+                /* @__PURE__ */ jsx22(
                   "button",
                   {
                     type: "button",
@@ -2125,11 +2222,11 @@ function BotlingStudio({
                       setOpenColorSlot(null);
                       setOpenMenu((v) => !v);
                     },
-                    children: /* @__PURE__ */ jsx2(Ellipsis, { size: 16 })
+                    children: /* @__PURE__ */ jsx22(Ellipsis, { size: 16 })
                   }
                 ),
-                openMenu && /* @__PURE__ */ jsxs("div", { className: "bs-menu", children: [
-                  /* @__PURE__ */ jsx2(
+                openMenu && /* @__PURE__ */ jsxs2("div", { className: "bs-menu", children: [
+                  /* @__PURE__ */ jsx22(
                     "button",
                     {
                       type: "button",
@@ -2142,7 +2239,7 @@ function BotlingStudio({
                       children: "Clear accessories"
                     }
                   ),
-                  /* @__PURE__ */ jsx2(
+                  /* @__PURE__ */ jsx22(
                     "button",
                     {
                       type: "button",
@@ -2158,14 +2255,14 @@ function BotlingStudio({
                 ] })
               ] })
             ] }),
-            !showDnaBar && toast && /* @__PURE__ */ jsx2("span", { role: "status", "aria-live": "polite", className: "bs-preview-badge", children: toast }),
-            /* @__PURE__ */ jsx2("div", { className: "bs-stage-bot", children: /* @__PURE__ */ jsx2(Botling, { config, size: stageSize, exploded, lightX, lightY }) }),
-            /* @__PURE__ */ jsx2("div", { className: "bs-bl", children: /* @__PURE__ */ jsxs("div", { className: "bs-roster-inset", title: "Actual avatar size (34px)", children: [
-              /* @__PURE__ */ jsx2(Botling, { config, size: 34, animated: false }),
-              /* @__PURE__ */ jsx2("span", { children: "34px" })
+            !showDnaBar && toast && /* @__PURE__ */ jsx22("span", { role: "status", "aria-live": "polite", className: "bs-preview-badge", children: toast }),
+            /* @__PURE__ */ jsx22("div", { className: "bs-stage-bot", children: /* @__PURE__ */ jsx22(Botling, { config, size: stageSize, exploded, lightX, lightY }) }),
+            /* @__PURE__ */ jsx22("div", { className: "bs-bl", children: /* @__PURE__ */ jsxs2("div", { className: "bs-roster-inset", title: "Actual avatar size (34px)", children: [
+              /* @__PURE__ */ jsx22(Botling, { config, size: 34, animated: false }),
+              /* @__PURE__ */ jsx22("span", { children: "34px" })
             ] }) }),
-            showNameInput && /* @__PURE__ */ jsxs("div", { className: "bs-br", children: [
-              /* @__PURE__ */ jsx2(
+            showNameInput && /* @__PURE__ */ jsxs2("div", { className: "bs-br", children: [
+              /* @__PURE__ */ jsx22(
                 "input",
                 {
                   type: "text",
@@ -2176,7 +2273,7 @@ function BotlingStudio({
                   onChange: (e) => setName(e.target.value)
                 }
               ),
-              /* @__PURE__ */ jsx2(
+              /* @__PURE__ */ jsx22(
                 "button",
                 {
                   type: "button",
@@ -2187,21 +2284,21 @@ function BotlingStudio({
                     setName(next);
                     flashToast(`Meet ${next}!`);
                   },
-                  children: /* @__PURE__ */ jsx2(Dices, { size: 14 })
+                  children: /* @__PURE__ */ jsx22(Dices, { size: 14 })
                 }
               )
             ] })
           ] }) }),
-          /* @__PURE__ */ jsxs("div", { className: "bs-editor", children: [
-            tab === "body" && /* @__PURE__ */ jsxs(Fragment, { children: [
-              /* @__PURE__ */ jsx2("div", { className: "bs-slot-hdr", children: /* @__PURE__ */ jsxs("div", { className: "bs-slot-title-wrap", children: [
-                /* @__PURE__ */ jsx2("span", { className: "bs-slot-title", children: "Body" }),
-                /* @__PURE__ */ jsxs("span", { className: "bs-slot-active", children: [
+          /* @__PURE__ */ jsxs2("div", { className: "bs-editor", children: [
+            tab === "body" && /* @__PURE__ */ jsxs2(Fragment, { children: [
+              /* @__PURE__ */ jsx22("div", { className: "bs-slot-hdr", children: /* @__PURE__ */ jsxs2("div", { className: "bs-slot-title-wrap", children: [
+                /* @__PURE__ */ jsx22("span", { className: "bs-slot-title", children: "Body" }),
+                /* @__PURE__ */ jsxs2("span", { className: "bs-slot-active", children: [
                   "\xB7 ",
                   BOTLING_VARIANT_LABELS[config.variant]
                 ] })
               ] }) }),
-              /* @__PURE__ */ jsx2(
+              /* @__PURE__ */ jsx22(
                 TileGrid,
                 {
                   cols: 6,
@@ -2212,8 +2309,8 @@ function BotlingStudio({
                   }
                 }
               ),
-              /* @__PURE__ */ jsxs("div", { className: "bs-body-foot", children: [
-                /* @__PURE__ */ jsx2(
+              /* @__PURE__ */ jsxs2("div", { className: "bs-body-foot", children: [
+                /* @__PURE__ */ jsx22(
                   SegControl,
                   {
                     options: [["clay", "Matte"], ["gloss", "Gloss"]],
@@ -2226,16 +2323,16 @@ function BotlingStudio({
                 renderColorControl("body", false, false)
               ] })
             ] }),
-            tab === "eyes" && /* @__PURE__ */ jsxs(Fragment, { children: [
-              /* @__PURE__ */ jsxs("div", { className: "bs-slot-hdr", children: [
-                /* @__PURE__ */ jsxs("div", { className: "bs-slot-title-wrap", children: [
-                  /* @__PURE__ */ jsx2("span", { className: "bs-slot-title", children: "Eyes" }),
-                  /* @__PURE__ */ jsxs("span", { className: "bs-slot-active", children: [
+            tab === "eyes" && /* @__PURE__ */ jsxs2(Fragment, { children: [
+              /* @__PURE__ */ jsxs2("div", { className: "bs-slot-hdr", children: [
+                /* @__PURE__ */ jsxs2("div", { className: "bs-slot-title-wrap", children: [
+                  /* @__PURE__ */ jsx22("span", { className: "bs-slot-title", children: "Eyes" }),
+                  /* @__PURE__ */ jsxs2("span", { className: "bs-slot-active", children: [
                     "\xB7 ",
                     BOTLING_EYE_SHAPE_LABELS[config.eyeShape]
                   ] })
                 ] }),
-                /* @__PURE__ */ jsx2(
+                /* @__PURE__ */ jsx22(
                   SizeSlider,
                   {
                     steps: BOTLING_EYE_SIZE_STEPS,
@@ -2248,7 +2345,7 @@ function BotlingStudio({
                   }
                 )
               ] }),
-              /* @__PURE__ */ jsx2(
+              /* @__PURE__ */ jsx22(
                 TileGrid,
                 {
                   cols: 6,
@@ -2263,15 +2360,15 @@ function BotlingStudio({
                   }))
                 }
               ),
-              /* @__PURE__ */ jsx2("div", { className: "bs-divider" }),
-              /* @__PURE__ */ jsx2("div", { className: "bs-slot-hdr", children: /* @__PURE__ */ jsxs("div", { className: "bs-slot-title-wrap", children: [
-                /* @__PURE__ */ jsx2("span", { className: "bs-slot-title", children: "Feeling" }),
-                /* @__PURE__ */ jsxs("span", { className: "bs-slot-active", children: [
+              /* @__PURE__ */ jsx22("div", { className: "bs-divider" }),
+              /* @__PURE__ */ jsx22("div", { className: "bs-slot-hdr", children: /* @__PURE__ */ jsxs2("div", { className: "bs-slot-title-wrap", children: [
+                /* @__PURE__ */ jsx22("span", { className: "bs-slot-title", children: "Feeling" }),
+                /* @__PURE__ */ jsxs2("span", { className: "bs-slot-active", children: [
                   "\xB7 ",
                   FEELING_OPTIONS.find((f) => f.id === config.feeling)?.tip ?? (config.feeling === "happy" ? "Calm smiling eyes" : "")
                 ] })
               ] }) }),
-              /* @__PURE__ */ jsx2("div", { className: "bs-pills", children: FEELING_OPTIONS.map((opt) => /* @__PURE__ */ jsx2(
+              /* @__PURE__ */ jsx22("div", { className: "bs-pills", children: FEELING_OPTIONS.map((opt) => /* @__PURE__ */ jsx22(
                 "button",
                 {
                   type: "button",
@@ -2292,7 +2389,7 @@ function BotlingStudio({
               BOTLING_TOPPER_LABELS,
               6,
               "t",
-              /* @__PURE__ */ jsx2(
+              /* @__PURE__ */ jsx22(
                 SegControl,
                 {
                   style: { alignSelf: "flex-start" },
@@ -2308,7 +2405,7 @@ function BotlingStudio({
               void 0,
               headItems
             ),
-            tab === "face" && /* @__PURE__ */ jsxs(Fragment, { children: [
+            tab === "face" && /* @__PURE__ */ jsxs2(Fragment, { children: [
               renderSlotSection(
                 "glasses",
                 "Glasses",
@@ -2317,7 +2414,7 @@ function BotlingStudio({
                 6,
                 "g",
                 void 0,
-                /* @__PURE__ */ jsx2(
+                /* @__PURE__ */ jsx22(
                   SegControl,
                   {
                     ariaLabel: "Lens style",
@@ -2330,13 +2427,13 @@ function BotlingStudio({
                   }
                 )
               ),
-              /* @__PURE__ */ jsx2("div", { className: "bs-divider" }),
+              /* @__PURE__ */ jsx22("div", { className: "bs-divider" }),
               renderSlotSection("flair", "Flair", BOTLING_FLAIRS, BOTLING_FLAIR_LABELS, 5, "f")
             ] }),
             tab === "neck" && renderSlotSection("neck", "Neck", BOTLING_NECKS, BOTLING_NECK_LABELS, 4, "n")
           ] })
         ] }),
-        showDnaBar && /* @__PURE__ */ jsx2(
+        showDnaBar && /* @__PURE__ */ jsx22(
           BotlingDnaBar,
           {
             dna,
@@ -2347,7 +2444,7 @@ function BotlingStudio({
             toast
           }
         ),
-        footerSlot && /* @__PURE__ */ jsx2("div", { className: "bs-footer-slot", children: footerSlot })
+        footerSlot && /* @__PURE__ */ jsx22("div", { className: "bs-footer-slot", children: footerSlot })
       ]
     }
   );
@@ -2356,9 +2453,10 @@ function BotlingStudio({
 // src/face.tsx
 import { jsx as jsx3 } from "react/jsx-runtime";
 var OPTICAL_STYLE = { transform: "scale(1.24)", transformOrigin: "center" };
-function BotlingAvatar({ shape, name, color, ...props }) {
+function BotlingAvatar({ shape, name, color, animated, ...props }) {
+  const { isBotlingAnimated } = useMotionPrefs();
   const config = readShape(shape, name, color);
-  return config ? /* @__PURE__ */ jsx3(Botling, { ...props, config, style: OPTICAL_STYLE, title: name }) : null;
+  return config ? /* @__PURE__ */ jsx3(Botling, { ...props, animated: Boolean(animated && isBotlingAnimated(name)), config, style: OPTICAL_STYLE, title: name }) : null;
 }
 
 // src/settings-editor.tsx
@@ -2368,9 +2466,11 @@ import {
   syncAgentPortraitAsset,
   useAgentIdentity
 } from "@hermes/plugin-sdk";
-import { jsx as jsx4, jsxs as jsxs2 } from "react/jsx-runtime";
+import { jsx as jsx4, jsxs as jsxs3 } from "react/jsx-runtime";
 function Editor({ info }) {
   const { owner, name, shape, color, hasPhoto } = info;
+  const { globalAnimated, isAgentPreferenceEnabled, setAgentAnimated: setAgentAnimated2 } = useMotionPrefs();
+  const agentAnimated = isAgentPreferenceEnabled(owner.profile);
   const saved = editorDna(shape, name, color);
   const [draft, setDraft] = useState2(null);
   const [pending, setPending] = useState2(null);
@@ -2411,7 +2511,7 @@ function Editor({ info }) {
       onChange: setDraft,
       showNameInput: false,
       stageSize: 260,
-      footerSlot: /* @__PURE__ */ jsxs2("div", { className: "bs-actions", children: [
+      footerSlot: /* @__PURE__ */ jsxs3("div", { className: "bs-actions", children: [
         /* @__PURE__ */ jsx4(
           "button",
           {
@@ -2424,7 +2524,27 @@ function Editor({ info }) {
         ),
         draft !== null && /* @__PURE__ */ jsx4("button", { className: "bs-btn", type: "button", disabled: busy, onClick: () => setDraft(null), children: "Cancel" }),
         pending && /* @__PURE__ */ jsx4("button", { className: "bs-btn", type: "button", disabled: busy, onClick: () => void run(retry), children: "Retry portrait" }),
-        status && /* @__PURE__ */ jsx4("span", { className: "bs-status", role: "status", children: status })
+        status && /* @__PURE__ */ jsx4("span", { className: "bs-status", role: "status", children: status }),
+        /* @__PURE__ */ jsxs3(
+          "label",
+          {
+            className: `bs-motion-toggle${!globalAnimated ? " disabled" : ""}`,
+            title: !globalAnimated ? "Disabled globally in Settings \u2192 Appearance" : void 0,
+            children: [
+              /* @__PURE__ */ jsx4(
+                "input",
+                {
+                  type: "checkbox",
+                  checked: globalAnimated && agentAnimated,
+                  disabled: !globalAnimated,
+                  onChange: (e) => setAgentAnimated2(owner.profile, e.target.checked)
+                }
+              ),
+              /* @__PURE__ */ jsx4("span", { children: "Animate this Botling" }),
+              !globalAnimated && /* @__PURE__ */ jsx4("span", { className: "bs-motion-hint", children: "(off globally)" })
+            ]
+          }
+        )
       ] })
     }
   ) });
@@ -3120,7 +3240,7 @@ var botling_studio_default = `.botling-exploded svg { overflow: visible; }\r
 `;
 
 // src/theme.css
-var theme_default = ".botling-studio,\n.botling-studio .bs-dna-bar {\n  --bs-card: var(--dt-card);\n  --bs-popover: var(--dt-popover);\n  --bs-secondary: var(--ui-bg-secondary);\n  --bs-border: var(--ui-stroke-secondary);\n  --bs-fg: var(--ui-text-primary);\n  --bs-muted: var(--ui-text-secondary);\n  --bs-ring: var(--ui-accent);\n  --bs-primary: var(--ui-accent);\n  --bs-code-bg: var(--dt-muted);\n  min-width: 0;\n}\n.botling-studio .bs-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n.botling-studio .bs-status {\n  font-size: 11.5px;\n  color: var(--bs-muted);\n}\n";
+var theme_default = ".botling-studio,\n.botling-studio .bs-dna-bar {\n  --bs-card: var(--dt-card);\n  --bs-popover: var(--dt-popover);\n  --bs-secondary: var(--ui-bg-secondary);\n  --bs-border: var(--ui-stroke-secondary);\n  --bs-fg: var(--ui-text-primary);\n  --bs-muted: var(--ui-text-secondary);\n  --bs-ring: var(--ui-accent);\n  --bs-primary: var(--ui-accent);\n  --bs-code-bg: var(--dt-muted);\n  min-width: 0;\n}\n.botling-studio .bs-actions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n.botling-studio .bs-status {\n  font-size: 11.5px;\n  color: var(--bs-muted);\n}\n.botling-studio .bs-motion-toggle {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  margin-left: auto;\n  font-size: 12px;\n  color: var(--bs-fg);\n  cursor: pointer;\n  user-select: none;\n}\n.botling-studio .bs-motion-toggle input {\n  accent-color: var(--bs-primary);\n  cursor: pointer;\n}\n.botling-studio .bs-motion-toggle.disabled,\n.botling-studio .bs-motion-toggle.disabled input {\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n.botling-studio .bs-motion-hint {\n  font-size: 11px;\n  color: var(--bs-muted);\n}\n";
 
 // src/styles.ts
 function mountStyles(ctx) {
@@ -3137,10 +3257,11 @@ var plugin = {
   id: "botlings",
   name: "Botlings",
   register(ctx) {
-    if (!sdk.AGENT_AVATAR_PROVIDER_AREA) return;
+    if (!sdk2.AGENT_AVATAR_PROVIDER_AREA) return;
+    initMotionPrefs(ctx);
     mountStyles(ctx);
     ctx.register({
-      area: sdk.AGENT_AVATAR_PROVIDER_AREA,
+      area: sdk2.AGENT_AVATAR_PROVIDER_AREA,
       id: "face",
       data: {
         label: "Botling",
@@ -3149,11 +3270,13 @@ var plugin = {
         render: BotlingAvatar
       }
     });
-    if (sdk.AGENT_IDENTITY_AREA)
-      ctx.register({ area: sdk.AGENT_IDENTITY_AREA, id: "identity", render: () => /* @__PURE__ */ jsx6(SettingsEditor, {}) });
-    if (sdk.AGENT_AVATAR_PICKER_AREA)
+    if (sdk2.AGENT_IDENTITY_AREA)
+      ctx.register({ area: sdk2.AGENT_IDENTITY_AREA, id: "identity", render: () => /* @__PURE__ */ jsx6(SettingsEditor, {}) });
+    if (sdk2.APPEARANCE_AREAS?.extra)
+      ctx.register({ area: sdk2.APPEARANCE_AREAS.extra, id: "motion", render: () => /* @__PURE__ */ jsx6(AppearanceMotionSetting, {}) });
+    if (sdk2.AGENT_AVATAR_PICKER_AREA)
       ctx.register({
-        area: sdk.AGENT_AVATAR_PICKER_AREA,
+        area: sdk2.AGENT_AVATAR_PICKER_AREA,
         id: "studio",
         data: {
           label: "Botling",

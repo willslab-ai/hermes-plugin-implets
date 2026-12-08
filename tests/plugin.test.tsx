@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import plugin from '../src'
+import { AppearanceMotionSetting } from '../src/appearance-settings'
+import { BotlingAvatar } from '../src/face'
 import { SettingsEditor } from '../src/settings-editor'
 import { useAgentIdentity, persistPortalAgentAppearance, syncAgentPortraitAsset } from './sdk'
 import { editorDna } from '../src/dna'
@@ -9,6 +11,9 @@ vi.mock('../src/dna', async original => ({
   renderBotlingPng: vi.fn(async () => 'portrait')
 }))
 vi.mock('@botlings/react', () => ({
+  Botling: ({ animated, title }: { animated?: boolean; title?: string }) => (
+    <div data-testid={`botling-${title}`} data-animated={String(Boolean(animated))} />
+  ),
   BotlingStudio: ({
     value,
     onChange,
@@ -34,7 +39,7 @@ it('registers only on activation and removes its stylesheet', () => {
   const register = vi.fn(() => () => {})
   expect(document.head.querySelector('style[data-hermes-plugin]')).toBeNull()
   expect(plugin.register({ register, onDispose: fn => cleanups.push(fn) })).toBeUndefined()
-  expect(register).toHaveBeenCalledTimes(3)
+  expect(register).toHaveBeenCalledTimes(4)
   expect(document.head.querySelector('style[data-hermes-plugin]')).toBeTruthy()
   cleanups.forEach(fn => fn())
   expect(document.head.querySelector('style[data-hermes-plugin]')).toBeNull()
@@ -73,4 +78,68 @@ it('scopes the draft and retry to the editing owner', async () => {
   fireEvent.click(await screen.findByText('Retry portrait'))
   await screen.findByText('Portrait saved.')
   expect(syncAgentPortraitAsset).toHaveBeenCalledWith({ connectionId: 'right', profile: 'sage' }, next, 'portrait')
+})
+
+it('supports global and per-agent animation switches and disables per-agent when global is off', () => {
+  const store = new Map<string, unknown>()
+  const cleanups: Array<() => void> = []
+  plugin.register({
+    storage: {
+      get: <T,>(k: string, fallback: T) => (store.has(k) ? (store.get(k) as T) : fallback),
+      set: (k: string, v: unknown) => {
+        store.set(k, v)
+      },
+      remove: (k: string) => {
+        store.delete(k)
+      }
+    },
+    register: vi.fn(() => () => {}),
+    onDispose: fn => cleanups.push(fn)
+  })
+  useAgentIdentity.mockReturnValue({
+    owner: { connectionId: 'local', profile: 'sage' },
+    name: 'sage',
+    color: null,
+    shape: 'botlings:v1:pebble:clay:c=8b5cf6',
+    hasPhoto: false
+  })
+  const shape = 'botlings:v1:pebble:clay:c=8b5cf6'
+  render(
+    <>
+      <AppearanceMotionSetting />
+      <SettingsEditor />
+      <BotlingAvatar animated color={null} name="sage" shape={shape} size={36} />
+      <BotlingAvatar animated color={null} name="scout" shape={shape} size={36} />
+    </>
+  )
+  const globalToggle = screen.getByLabelText('Animate Botlings') as HTMLInputElement
+  const agentToggle = screen.getByLabelText(/Animate this Botling/i) as HTMLInputElement
+  expect(globalToggle.checked).toBe(true)
+  expect(agentToggle.checked).toBe(true)
+  expect(agentToggle.disabled).toBe(false)
+  expect(screen.getByTestId('botling-sage').getAttribute('data-animated')).toBe('true')
+  expect(screen.getByTestId('botling-scout').getAttribute('data-animated')).toBe('true')
+
+  // Turn off animation for just sage
+  fireEvent.click(agentToggle)
+  expect(agentToggle.checked).toBe(false)
+  expect(screen.getByTestId('botling-sage').getAttribute('data-animated')).toBe('false')
+  expect(screen.getByTestId('botling-scout').getAttribute('data-animated')).toBe('true')
+
+  // Turn global animation off -> scout also stops, per-agent switch is disabled & unchecked
+  fireEvent.click(globalToggle)
+  expect(globalToggle.checked).toBe(false)
+  expect(agentToggle.disabled).toBe(true)
+  expect(agentToggle.checked).toBe(false)
+  expect(screen.getByTestId('botling-sage').getAttribute('data-animated')).toBe('false')
+  expect(screen.getByTestId('botling-scout').getAttribute('data-animated')).toBe('false')
+
+  // Turn global back on -> scout resumes, sage remembers its off setting, per-agent re-enabled
+  fireEvent.click(globalToggle)
+  expect(agentToggle.disabled).toBe(false)
+  expect(agentToggle.checked).toBe(false)
+  expect(screen.getByTestId('botling-sage').getAttribute('data-animated')).toBe('false')
+  expect(screen.getByTestId('botling-scout').getAttribute('data-animated')).toBe('true')
+
+  cleanups.forEach(fn => fn())
 })

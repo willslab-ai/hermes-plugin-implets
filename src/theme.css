@@ -21,3 +21,26 @@
   font-size: 11.5px;
   color: var(--bs-muted);
 }
+.botling-studio .bs-motion-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--bs-fg);
+  cursor: pointer;
+  user-select: none;
+}
+.botling-studio .bs-motion-toggle input {
+  accent-color: var(--bs-primary);
+  cursor: pointer;
+}
+.botling-studio .bs-motion-toggle.disabled,
+.botling-studio .bs-motion-toggle.disabled input {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.botling-studio .bs-motion-hint {
+  font-size: 11px;
+  color: var(--bs-muted);
+}

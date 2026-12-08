@@ -27,7 +27,13 @@ declare module '@hermes/plugin-sdk' {
     hasPhoto: boolean
     onSelect(shape: string): void
   }
+  export interface PluginStorage {
+    get<T>(key: string, fallback: T): T
+    set(key: string, value: unknown): void
+    remove(key: string): void
+  }
   export interface PluginContext {
+    storage?: PluginStorage
     register(entry: { area: string; id: string; render?: () => ReactNode; data?: unknown }): () => void
     onDispose(fn: () => void): void
   }
@@ -37,6 +43,16 @@ declare module '@hermes/plugin-sdk' {
     register(ctx: PluginContext): void
   }
   export const AGENT_IDENTITY_AREA: string, AGENT_AVATAR_PROVIDER_AREA: string, AGENT_AVATAR_PICKER_AREA: string
+  export const APPEARANCE_AREAS: { readonly extra: string } | undefined
+  export const ToggleRow:
+    | ((props: {
+        checked: boolean
+        description?: ReactNode
+        disabled?: boolean
+        label: ReactNode
+        onChange: (checked: boolean) => void
+      }) => ReactNode)
+    | undefined
   export function useAgentIdentity(): AgentIdentityInfo | null
   interface Result {
     metadataSaved: boolean
