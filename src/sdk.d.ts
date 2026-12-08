@@ -1,0 +1,62 @@
+declare module '@hermes/plugin-sdk' {
+  import type { ReactNode } from 'react'
+  export interface Owner {
+    connectionId?: string | null
+    profile: string
+  }
+  export interface AgentIdentityInfo {
+    owner: Owner
+    name: string
+    shape: string | null
+    color: string | null
+    hasPhoto: boolean
+  }
+  export interface AgentAvatarRenderProps {
+    shape: string
+    name: string
+    color: string | null
+    animated: boolean
+    mood?: 'idle' | 'work' | 'think' | 'happy' | 'alert'
+    size: number
+    className?: string
+  }
+  export interface AgentAvatarPickerProps {
+    shape: string
+    name: string
+    color: string | null
+    hasPhoto: boolean
+    onSelect(shape: string): void
+  }
+  export interface PluginContext {
+    register(entry: { area: string; id: string; render?: () => ReactNode; data?: unknown }): () => void
+    onDispose(fn: () => void): void
+  }
+  export interface HermesPlugin {
+    id: string
+    name?: string
+    register(ctx: PluginContext): void
+  }
+  export const AGENT_IDENTITY_AREA: string, AGENT_AVATAR_PROVIDER_AREA: string, AGENT_AVATAR_PICKER_AREA: string
+  export function useAgentIdentity(): AgentIdentityInfo | null
+  interface Result {
+    metadataSaved: boolean
+    assetSynced: boolean
+    error?: string
+  }
+  export function persistPortalAgentAppearance(
+    owner: Owner,
+    patch: { shape: string; image: null; portraitPng: string; onlyIfUncustomized?: boolean }
+  ): Promise<Result>
+  export function syncAgentPortraitAsset(owner: Owner, shape: string, portraitPng: string): Promise<Result>
+  export const host: {
+    requestProfile<T>(
+      route: string | { connectionId: string; profile: string; targetProfile: string; mode: 'local' | 'remote' },
+      method: string,
+      params: Record<string, unknown>
+    ): Promise<T>
+  }
+}
+declare module '*.css' {
+  const css: string
+  export default css
+}

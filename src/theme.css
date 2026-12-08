@@ -1,0 +1,13 @@
+.botling-studio,
+.botling-studio .bs-dna-bar {
+  --bs-card: var(--dt-card);
+  --bs-popover: var(--dt-popover);
+  --bs-secondary: var(--ui-bg-secondary);
+  --bs-border: var(--ui-stroke-secondary);
+  --bs-fg: var(--ui-text-primary);
+  --bs-muted: var(--ui-text-secondary);
+  --bs-ring: var(--ui-accent);
+  --bs-primary: var(--ui-accent);
+  --bs-code-bg: var(--dt-muted);
+  min-width: 0;
+}
