@@ -4,7 +4,7 @@
 
 Customizable 3D SVG [Botlings](https://github.com/willslab-ai/botlings) avatars and live **Botling Studio** editor packaged as a standalone, desktop-only plugin for Hermes Desktop — zero core patches, zero third-party dependencies in `hermes-agent`, and zero visual impact when disabled.
 
-![Live Botlings following the cursor across the Hermes Desktop sidebar, group chat header, and group messages](./docs/after-group-chat-live.gif)
+![Live Botlings on the Hermes Desktop sidebar agent cards and group chat header following the cursor, while transcript avatars and the sidebar group stack stay static](./docs/after-group-chat-live.gif)
 
 ![Live Botling Studio in Hermes Desktop Agent Settings → General → Identity, above the stock Artwork row](./docs/after-settings-studio-live.gif)
 
@@ -14,7 +14,7 @@ Customizable 3D SVG [Botlings](https://github.com/willslab-ai/botlings) avatars 
 
 Stock view on its own: [`docs/before-stock.png`](./docs/before-stock.png).
 
-> *These are real Hermes Desktop captures. The Electron app was built from `NousResearch/hermes-agent` `upstream/main` (`65fec565f5`) plus the proposed two-slot seam. The build also has a small `hermes-bots` change so group-room avatars read the roster's route-scoped record, which is what Agent Settings saves update. It ran this repository's built `desktop/plugin.js` against a real `hermes serve` gateway in a sandboxed `HERMES_HOME` with demo agents. A mock model supplied the scripted chat replies. Before and After show the same session with the plugin folder removed and then restored. The GIFs are CDP screencast frames; the arrow cursor is drawn in afterwards because screencast frames don't include the OS pointer.*
+> *These are real Hermes Desktop captures. The Electron app was built from `NousResearch/hermes-agent` `upstream/main` (`65fec565f5`) plus the proposed two-slot seam. The build also has a small `hermes-bots` change so group-room avatars read the roster's route-scoped record, which is what Agent Settings saves update. It also forwards `animated` through `AgentMark`, `BotBadge` and `RoomBotAvatar`, so transcript history rows and the sidebar group stack render with `animated={false}` while sidebar agent cards and the group header stay live. It ran this repository's built `desktop/plugin.js` against a real `hermes serve` gateway in a sandboxed `HERMES_HOME` with demo agents. A mock model supplied the scripted chat replies. Before and After show the same session with the plugin folder removed and then restored. The GIFs are CDP screencast frames; the arrow cursor is drawn in afterwards because screencast frames don't include the OS pointer.*
 
 ## How It Works
 
