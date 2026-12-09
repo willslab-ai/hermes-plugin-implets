@@ -1,125 +1,7 @@
 // src/index.tsx
 import * as sdk3 from "@hermes/plugin-sdk";
 
-// src/appearance-settings.tsx
-import * as sdk from "@hermes/plugin-sdk";
-
-// src/motion.ts
-import { useSyncExternalStore } from "react";
-var GLOBAL_KEY = "motion.global";
-var DISABLED_AGENTS_KEY = "motion.disabledAgents";
-var REMEMBERED_IMPLET_PREFIX = "remembered.implet.";
-var REMEMBERED_ORB_PREFIX = "remembered.orb.";
-var storage;
-var snapshot = { globalAnimated: true, disabledAgents: /* @__PURE__ */ new Set() };
-var listeners = /* @__PURE__ */ new Set();
-function normalizeAgentKey(name) {
-  const key = name.trim().toLowerCase();
-  return key === "hermes" ? "default" : key;
-}
-function ownerStorageKey(owner) {
-  return `${owner.connectionId?.trim() || "local"}::${normalizeAgentKey(owner.profile)}`;
-}
-function getRememberedImplet(owner) {
-  const value = storage?.get(REMEMBERED_IMPLET_PREFIX + ownerStorageKey(owner), null);
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-function setRememberedImplet(owner, dna) {
-  if (dna.trim()) storage?.set(REMEMBERED_IMPLET_PREFIX + ownerStorageKey(owner), dna.trim());
-}
-function getRememberedOrb(owner) {
-  const value = storage?.get(REMEMBERED_ORB_PREFIX + ownerStorageKey(owner), null);
-  return typeof value === "string" && value.trim().toLowerCase().startsWith("orb:") ? value.trim() : null;
-}
-function setRememberedOrb(owner, orbShape) {
-  if (orbShape.trim().toLowerCase().startsWith("orb:")) {
-    storage?.set(REMEMBERED_ORB_PREFIX + ownerStorageKey(owner), orbShape.trim());
-  }
-}
-function emit(next) {
-  snapshot = next;
-  for (const listener of listeners) listener();
-}
-function initMotionPrefs(ctx) {
-  storage = ctx.storage;
-  const globalAnimated = storage?.get(GLOBAL_KEY, true) !== false;
-  const rawList = storage?.get(DISABLED_AGENTS_KEY, []);
-  const disabled = new Set(
-    Array.isArray(rawList) ? rawList.filter((v) => typeof v === "string" && Boolean(v.trim())).map(normalizeAgentKey) : []
-  );
-  emit({ globalAnimated, disabledAgents: disabled });
-  ctx.onDispose(() => {
-    storage = void 0;
-    emit({ globalAnimated: true, disabledAgents: /* @__PURE__ */ new Set() });
-  });
-}
-function setGlobalAnimated(enabled) {
-  storage?.set(GLOBAL_KEY, enabled);
-  emit({ ...snapshot, globalAnimated: enabled });
-}
-function setAgentAnimated(name, enabled) {
-  const key = normalizeAgentKey(name);
-  if (!key) return;
-  const next = new Set(snapshot.disabledAgents);
-  if (enabled) next.delete(key);
-  else next.add(key);
-  storage?.set(DISABLED_AGENTS_KEY, [...next]);
-  emit({ ...snapshot, disabledAgents: next });
-}
-function subscribe(listener) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-function getSnapshot() {
-  return snapshot;
-}
-function useMotionPrefs() {
-  const state = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
-  return {
-    globalAnimated: state.globalAnimated,
-    isAgentPreferenceEnabled: (name) => {
-      const key = normalizeAgentKey(name);
-      return !key || !state.disabledAgents.has(key);
-    },
-    isImpletAnimated: (name) => {
-      const key = normalizeAgentKey(name);
-      return state.globalAnimated && (!key || !state.disabledAgents.has(key));
-    },
-    setGlobalAnimated,
-    setAgentAnimated
-  };
-}
-
-// src/appearance-settings.tsx
-import { jsx, jsxs } from "react/jsx-runtime";
-function AppearanceMotionSetting() {
-  const { globalAnimated, setGlobalAnimated: setGlobalAnimated2 } = useMotionPrefs();
-  const ToggleRow2 = sdk.ToggleRow;
-  if (ToggleRow2) {
-    return /* @__PURE__ */ jsx(
-      ToggleRow2,
-      {
-        checked: globalAnimated,
-        description: "Let Implet avatars follow your cursor, blink, and react to moods across Hermes. Turn off for still 3D portraits everywhere.",
-        label: "Animate Implets",
-        onChange: setGlobalAnimated2
-      }
-    );
-  }
-  return /* @__PURE__ */ jsxs("label", { className: "bs-motion-toggle", children: [
-    /* @__PURE__ */ jsx(
-      "input",
-      {
-        type: "checkbox",
-        checked: globalAnimated,
-        onChange: (e) => setGlobalAnimated2(e.target.checked)
-      }
-    ),
-    /* @__PURE__ */ jsx("span", { children: "Animate Implets" })
-  ] });
-}
-
-// node_modules/@implets/core/dist/index.unminified.js
+// ../implets-wt-perf/packages/core/dist/index.unminified.js
 function itemLabels(items, overrides = {}) {
   return { ...Object.fromEntries(items.map((id) => [id, id[0].toUpperCase() + id.slice(1)])), ...overrides };
 }
@@ -175,7 +57,7 @@ var IMPLET_TOPPER_LABELS = itemLabels(IMPLET_TOPPERS, {
   tophat: "Top Hat",
   "cat-ears": "Cat Ears"
 });
-var IMPLET_GLASSES = ["round", "shades", "cat", "visor", "monocle"];
+var IMPLET_GLASSES = ["round", "shades", "cat", "visor", "monocle", "aviator"];
 var IMPLET_GLASSES_TINTS = ["auto", "clear", "sun"];
 var IMPLET_GLASSES_LABELS = itemLabels(IMPLET_GLASSES, { "": "None", shades: "Wayfarer", cat: "Cat-Eye" });
 var IMPLET_NECKS = ["bowtie", "scarf", "tie", "headphones", "bandana", "pearls", "star-necklace"];
@@ -505,7 +387,7 @@ function autoBase(bodyColor) {
   };
 }
 var AUTO_SLOT_HEX = Object.fromEntries(
-  presets("crown:f59e0b halo:f59e0b cowboy:8b4f24 tophat:232938 wizard:3b2d75 sprout:22c55e round:1e2432 shades:0e1118 visor:38bdf8 monocle:f59e0b headphones:1f2430 pearls:f4f6fa star-necklace:f59e0b sparkle:fde047 earrings:f59e0b blush:fb7185").map(([k, hex]) => [k, `#${hex}`])
+  presets("crown:f59e0b halo:f59e0b cowboy:8b4f24 tophat:232938 wizard:3b2d75 sprout:22c55e round:1e2432 shades:0e1118 visor:38bdf8 monocle:f59e0b aviator:94a3b8 headphones:1f2430 pearls:f4f6fa star-necklace:f59e0b sparkle:fde047 earrings:f59e0b blush:fb7185").map(([k, hex]) => [k, `#${hex}`])
 );
 function autoColorForSlot(slot, bodyColor, cfg) {
   const { isDark, autoAccent, autoHair } = autoBase(bodyColor);
@@ -619,6 +501,15 @@ var SLOTS = {
   f: ["flair", IMPLET_FLAIRS]
 };
 var SLOT_ENTRIES = Object.entries(SLOTS);
+var SEED_CATALOGUE = {
+  variants: ["pebble", "orb", "squircle", "pill", "cloud", "clover", "star", "gem", "drop", "hex", "dome", "wedge"],
+  colors: ["#8b5cf6", "#6366f1", "#38bdf8", "#06b6d4", "#14b8a6", "#10b981", "#84cc16", "#f59e0b", "#f97316", "#fb7185", "#f43f5e", "#d946ef", "#3b82f6", "#eab308", "#c26546", "#475569", "#1f2430", "#e7ecf3"],
+  eyeShapes: ["pill", "round", "almond", "happy", "anime", "star"],
+  toppers: ["tuft", "quiff", "curly", "mohawk", "bob", "pigtails", "ponytail", "bow-hair", "updo", "side-part", "beanie", "beret", "cowboy", "cap", "crown", "tophat", "wizard", "cat-ears", "sprout", "halo"],
+  glasses: ["round", "shades", "cat", "visor", "monocle"],
+  necks: ["bowtie", "scarf", "tie", "headphones", "bandana", "pearls", "star-necklace"],
+  flairs: ["freckles", "blush", "earrings", "sparkle", "mustache", "beard", "goatee", "long-beard", "sideburns"]
+};
 function slotToken(key, val) {
   if (key === "f" && val === "stubble") return "beard";
   return typeof val === "string" && (SLOTS[key][1].includes(val) || isPackToken(val)) ? val : "";
@@ -693,16 +584,18 @@ function impletFromSeed(seed) {
   const h1 = hashSeed(key);
   const h2 = hashSeed(`${key}:style`);
   const h3 = hashSeed(`${key}:gear`);
+  const S = SEED_CATALOGUE, at = (list, n) => list[n % list.length];
   return {
     ...DEFAULT_IMPLET_CONFIG,
-    variant: IMPLET_VARIANTS[h1 % IMPLET_VARIANTS.length],
+    variant: at(S.variants, h1),
     finish: (h2 & 3) === 0 ? "gloss" : "clay",
-    color: BODY_PRESETS[(h1 >>> 4) % (BODY_PRESETS.length - 1)].hex,
-    eyeShape: IMPLET_EYE_SHAPES[(h2 >>> 2) % IMPLET_EYE_SHAPES.length],
-    topper: (h3 & 7) < 5 ? IMPLET_TOPPERS[(h3 >>> 3) % IMPLET_TOPPERS.length] : "",
-    glasses: (h3 >>> 8) % 3 === 0 ? IMPLET_GLASSES[(h3 >>> 10) % IMPLET_GLASSES.length] : "",
-    neck: (h3 >>> 14) % 3 === 0 ? IMPLET_NECKS[(h3 >>> 16) % IMPLET_NECKS.length] : "",
-    flair: (h3 >>> 20) % 4 === 0 ? IMPLET_FLAIRS[(h3 >>> 22) % IMPLET_FLAIRS.length] : ""
+    // The last preset (near-white) is skipped for seeds.
+    color: S.colors[(h1 >>> 4) % (S.colors.length - 1)],
+    eyeShape: at(S.eyeShapes, h2 >>> 2),
+    topper: (h3 & 7) < 5 ? at(S.toppers, h3 >>> 3) : "",
+    glasses: (h3 >>> 8) % 3 === 0 ? at(S.glasses, h3 >>> 10) : "",
+    neck: (h3 >>> 14) % 3 === 0 ? at(S.necks, h3 >>> 16) : "",
+    flair: (h3 >>> 20) % 4 === 0 ? at(S.flairs, h3 >>> 22) : ""
   };
 }
 function randomImpletConfig(rng = Math.random) {
@@ -820,11 +713,24 @@ function renderAccessoryParts(cfg, uid, p, acc) {
     },
     sparkle: () => `<g transform="translate(${f1(22 + side + 1.2)} ${f1(cy + 5.3)})" fill="${acc.hasCustomFlairColor ? acc.flairLit : acc.goldLit}" stroke="${acc.hasCustomFlairColor ? acc.flairShadow : acc.goldShadow}" stroke-width=".35"><path d="M0-3.3L.9-.9L3.3 0L.9 .9L0 3.3L-.9 .9L-3.3 0L-.9-.9Z"/><circle cx="-3" cy="-3.7" r=".95" stroke="none"/></g>`
   };
-  const isSun = cfg.glassesTint === "sun" || cfg.glassesTint !== "clear" && cfg.glasses === "shades", lensFill = isSun ? lnF : "rgba(255,255,255,0.16)";
+  const isSun = cfg.glassesTint === "sun" || cfg.glassesTint !== "clear" && (cfg.glasses === "shades" || cfg.glasses === "aviator"), lensFill = isSun ? lnF : "rgba(255,255,255,0.16)";
   const glint = (cx) => isSun ? `<line x1="${f2(cx - lensR * 0.48)}" y1="${f2(-lensR * 0.42)}" x2="${f2(cx - lensR * 0.08)}" y2="${f2(-lensR * 0.02)}" stroke="#fff" stroke-linecap="round" stroke-width=".9" opacity=".32"/>` : "";
   const glWrap = (inner) => `<g transform="translate(0 ${f2(eyeY)})">${inner}</g>`;
   const rFrame = acc.hasCustomGlassesColor ? acc.glassesMid : "#1e2432", sFrame = acc.hasCustomGlassesColor ? acc.glassesMid : "#0e1118", sRivet = acc.hasCustomGlassesColor ? acc.glassesLit : "#cbd5e1";
   const glassesMap = {
+    aviator: () => {
+      const K = 1.12, OFF = clamp((0.96 * K * lensR - Math.min(0.96 * K * lensR, sep - 1.1)) / lensR, 0, 0.26), rim = acc.hasCustomGlassesColor ? acc.glassesMid : "#94a3b8", hi = acc.hasCustomGlassesColor ? acc.glassesLit : "#f1f5f9";
+      const at = (cx, d) => (u2, v) => `${f2(cx + d * (u2 * K + OFF) * lensR)} ${f2(v * K * lensR)}`;
+      const inX = (cx, d) => cx + d * (OFF - 0.7 * K) * lensR, browY = -0.9 * K * lensR, bridgeY = -0.32 * K * lensR;
+      const side2 = ([cx, d]) => {
+        const q = at(cx, d);
+        const shape = `M${q(-0.62, -0.86)}Q${q(0.3, -1)} ${q(1.16, -0.9)}C${q(1.42, -0.84)} ${q(1.42, -0.3)} ${q(1.2, 0.25)}C${q(0.92, 0.95)} ${q(0.3, 1.38)} ${q(-0.3, 1.3)}C${q(-0.82, 1.22)} ${q(-0.96, 0.5)} ${q(-0.88, -0.2)}C${q(-0.84, -0.6)} ${q(-0.76, -0.84)} ${q(-0.62, -0.86)}Z`;
+        const shine = isSun ? `<path d="M${q(-0.45, -0.5)}L${q(0.1, 0.12)}" stroke="#fff" stroke-linecap="round" stroke-width=".9" opacity=".32"/>` : "";
+        return `<path d="${shape}" fill="${lensFill}" stroke="${rim}" stroke-linejoin="round" stroke-width=".7"/><path d="${shape}" fill="none" stroke="${hi}" stroke-width=".25" opacity=".7"/>${shine}<circle cx="${f2(cx + d * (1.3 * K + OFF) * lensR)}" cy="${f2(-0.86 * K * lensR)}" r=".6" fill="${hi}" stroke="${rim}" stroke-width=".25"/>`;
+      };
+      const lxIn = inX(lx, -1), rxIn = inX(rx, 1);
+      return glWrap(`${[[lx, -1], [rx, 1]].map(side2).join("")}<path d="M${f2(lxIn)} ${f2(browY)}L${f2(rxIn)} ${f2(browY)}" stroke="${rim}" stroke-linecap="round" stroke-width=".85"/><path d="M${f2(lxIn + 0.2)} ${f2(bridgeY)}Q22 ${f2(bridgeY - lensR * 0.42)} ${f2(rxIn - 0.2)} ${f2(bridgeY)}" fill="none" stroke="${rim}" stroke-linecap="round" stroke-width=".7"/>`);
+    },
     round: () => glWrap(`${[lx, rx].map((cx) => `<circle cx="${f2(cx)}" r="${f2(lensR)}" fill="${lensFill}" stroke="${rFrame}" stroke-width="1.25"/>`).join("")}${glint(lx)}${glint(rx)}<path d="M${f2(lx + lensR - 0.2)} 0Q22-1.3 ${f2(rx - lensR + 0.2)} 0" fill="none" stroke="${rFrame}" stroke-width="1.15"/>`),
     shades: () => {
       const outW = lensR * 1.24, inW = Math.min(lensR * 0.94, Math.max(2.1, sep - 1.55)), topY = -lensR * 0.82, inTopY = -lensR * 0.72, botY = lensR * 0.9;
@@ -1278,10 +1184,27 @@ var observer;
 var listenersBound = false;
 var docHidden = false;
 var wakeUntilMs = 0;
+var windowFocused = true;
+var lastPaintMs = 0;
+var runtimeOptions = { activeFps: 60, ambientFps: 30, pauseWhenUnfocused: false };
+var ACTIVE_WINDOW_MS = 4e3;
+function configureImpletRuntime(options) {
+  const fps = (value, fallback) => typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.min(120, value) : fallback;
+  runtimeOptions.activeFps = fps(options.activeFps, runtimeOptions.activeFps);
+  runtimeOptions.ambientFps = fps(options.ambientFps, runtimeOptions.ambientFps);
+  if (typeof options.pauseWhenUnfocused === "boolean") runtimeOptions.pauseWhenUnfocused = options.pauseWhenUnfocused;
+  syncClock();
+}
 var PTR_EVENTS = ["pointermove", "pointerdown"];
+function onFocusChange() {
+  windowFocused = typeof document === "undefined" || document.hasFocus();
+  syncClock();
+}
 function unbindGlobalListeners() {
   if (!listenersBound || typeof window === "undefined") return;
   for (const ev of PTR_EVENTS) window.removeEventListener(ev, onPointerMove);
+  window.removeEventListener("focus", onFocusChange);
+  window.removeEventListener("blur", onFocusChange);
   document.removeEventListener("visibilitychange", onVisibilityChange);
   motion?.removeEventListener("change", syncClock);
   observer?.disconnect();
@@ -1320,7 +1243,14 @@ function forget(entry) {
 }
 function stepAll(now) {
   rafId = 0;
-  const dtMs = lastTickMs ? Math.min(60, Math.max(1, now - lastTickMs)) : 16;
+  const pointerRecent = pointerActive && now - pointerLastMove < ACTIVE_WINDOW_MS;
+  const frameMs = 1e3 / (pointerRecent ? runtimeOptions.activeFps : runtimeOptions.ambientFps);
+  if (lastPaintMs && now - lastPaintMs < frameMs - 1) {
+    syncClock();
+    return;
+  }
+  lastPaintMs = now;
+  const dtMs = lastTickMs ? Math.min(100, Math.max(1, now - lastTickMs)) : 16;
   lastTickMs = now;
   const t = now / 1e3;
   const blend = pointerActive ? 1 - smoothstep((now - pointerLastMove - 2400) / 1600) : 0;
@@ -1333,17 +1263,18 @@ function stepAll(now) {
     if (observer && !visible.has(svg)) continue;
     const mood = svg.dataset.mood || "idle";
     const phase = Number(svg.dataset.phase) || 0.4;
-    const rect = svg.getBoundingClientRect();
-    const center = { cx: rect.left + rect.width / 2, cy: rect.top + rect.height / 2, radius: rect.width / 2 };
     const ambient = idleAmbientAim(t, phase);
     const explicitTarget = opts.getLookTarget?.() ?? null;
     const shyNow = opts.getShy?.() ?? false;
     const fixedAim = moodGaze(mood, t, phase);
+    const tracksPointer = !shyNow && !explicitTarget && !fixedAim && opts.interactive !== false && blend > 0.01;
+    const rect = !shyNow && (explicitTarget || tracksPointer) ? svg.getBoundingClientRect() : null;
+    const center = rect ? { cx: rect.left + rect.width / 2, cy: rect.top + rect.height / 2, radius: rect.width / 2 } : null;
     let aim = ambient;
     if (shyNow) aim = SHY_AIM;
-    else if (explicitTarget && rect.width > 0) aim = computeLookAtAim(center, explicitTarget);
+    else if (explicitTarget && center && center.radius > 0) aim = computeLookAtAim(center, explicitTarget);
     else if (fixedAim) aim = fixedAim;
-    else if (opts.interactive !== false && blend > 0.01 && rect.width > 0) {
+    else if (tracksPointer && center && center.radius > 0) {
       const sample = samplePointerAt(now - (opts.waveDelayMs ?? 0));
       if (sample) {
         const stepped = stepPointerGaze({
@@ -1372,13 +1303,15 @@ function stepAll(now) {
   syncClock();
 }
 function syncClock() {
-  const awake = entries.size > 0 && !docHidden && !motion?.matches && (!observer || visible.size > 0);
+  if (typeof window === "undefined") return;
+  const focusAllowed = !runtimeOptions.pauseWhenUnfocused || windowFocused;
+  const awake = entries.size > 0 && !docHidden && focusAllowed && !motion?.matches && (!observer || visible.size > 0);
   if (awake) {
     rafId ||= requestAnimationFrame(stepAll);
     return;
   }
   if (rafId) cancelAnimationFrame(rafId);
-  rafId = lastTickMs = 0;
+  rafId = lastTickMs = lastPaintMs = 0;
   if (!entries.size) unbindGlobalListeners();
 }
 function mountImpletSvg(svg, opts = {}) {
@@ -1386,6 +1319,9 @@ function mountImpletSvg(svg, opts = {}) {
   };
   if (!listenersBound) {
     docHidden = typeof document !== "undefined" ? document.hidden : false;
+    windowFocused = typeof document === "undefined" || document.hasFocus();
+    window.addEventListener("focus", onFocusChange);
+    window.addEventListener("blur", onFocusChange);
     for (const ev of PTR_EVENTS) window.addEventListener(ev, onPointerMove, { passive: true });
     document.addEventListener("visibilitychange", onVisibilityChange);
     motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
@@ -1417,6 +1353,124 @@ function mountImpletSvg(svg, opts = {}) {
     forget(entry);
     syncClock();
   };
+}
+
+// src/appearance-settings.tsx
+import * as sdk from "@hermes/plugin-sdk";
+
+// src/motion.ts
+import { useSyncExternalStore } from "react";
+var GLOBAL_KEY = "motion.global";
+var DISABLED_AGENTS_KEY = "motion.disabledAgents";
+var REMEMBERED_IMPLET_PREFIX = "remembered.implet.";
+var REMEMBERED_ORB_PREFIX = "remembered.orb.";
+var storage;
+var snapshot = { globalAnimated: true, disabledAgents: /* @__PURE__ */ new Set() };
+var listeners = /* @__PURE__ */ new Set();
+function normalizeAgentKey(name) {
+  const key = name.trim().toLowerCase();
+  return key === "hermes" ? "default" : key;
+}
+function ownerStorageKey(owner) {
+  return `${owner.connectionId?.trim() || "local"}::${normalizeAgentKey(owner.profile)}`;
+}
+function getRememberedImplet(owner) {
+  const value = storage?.get(REMEMBERED_IMPLET_PREFIX + ownerStorageKey(owner), null);
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+function setRememberedImplet(owner, dna) {
+  if (dna.trim()) storage?.set(REMEMBERED_IMPLET_PREFIX + ownerStorageKey(owner), dna.trim());
+}
+function getRememberedOrb(owner) {
+  const value = storage?.get(REMEMBERED_ORB_PREFIX + ownerStorageKey(owner), null);
+  return typeof value === "string" && value.trim().toLowerCase().startsWith("orb:") ? value.trim() : null;
+}
+function setRememberedOrb(owner, orbShape) {
+  if (orbShape.trim().toLowerCase().startsWith("orb:")) {
+    storage?.set(REMEMBERED_ORB_PREFIX + ownerStorageKey(owner), orbShape.trim());
+  }
+}
+function emit(next) {
+  snapshot = next;
+  for (const listener of listeners) listener();
+}
+function initMotionPrefs(ctx) {
+  storage = ctx.storage;
+  const globalAnimated = storage?.get(GLOBAL_KEY, true) !== false;
+  const rawList = storage?.get(DISABLED_AGENTS_KEY, []);
+  const disabled = new Set(
+    Array.isArray(rawList) ? rawList.filter((v) => typeof v === "string" && Boolean(v.trim())).map(normalizeAgentKey) : []
+  );
+  emit({ globalAnimated, disabledAgents: disabled });
+  ctx.onDispose(() => {
+    storage = void 0;
+    emit({ globalAnimated: true, disabledAgents: /* @__PURE__ */ new Set() });
+  });
+}
+function setGlobalAnimated(enabled) {
+  storage?.set(GLOBAL_KEY, enabled);
+  emit({ ...snapshot, globalAnimated: enabled });
+}
+function setAgentAnimated(name, enabled) {
+  const key = normalizeAgentKey(name);
+  if (!key) return;
+  const next = new Set(snapshot.disabledAgents);
+  if (enabled) next.delete(key);
+  else next.add(key);
+  storage?.set(DISABLED_AGENTS_KEY, [...next]);
+  emit({ ...snapshot, disabledAgents: next });
+}
+function subscribe(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+function getSnapshot() {
+  return snapshot;
+}
+function useMotionPrefs() {
+  const state = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  return {
+    globalAnimated: state.globalAnimated,
+    isAgentPreferenceEnabled: (name) => {
+      const key = normalizeAgentKey(name);
+      return !key || !state.disabledAgents.has(key);
+    },
+    isImpletAnimated: (name) => {
+      const key = normalizeAgentKey(name);
+      return state.globalAnimated && (!key || !state.disabledAgents.has(key));
+    },
+    setGlobalAnimated,
+    setAgentAnimated
+  };
+}
+
+// src/appearance-settings.tsx
+import { jsx, jsxs } from "react/jsx-runtime";
+function AppearanceMotionSetting() {
+  const { globalAnimated, setGlobalAnimated: setGlobalAnimated2 } = useMotionPrefs();
+  const ToggleRow2 = sdk.ToggleRow;
+  if (ToggleRow2) {
+    return /* @__PURE__ */ jsx(
+      ToggleRow2,
+      {
+        checked: globalAnimated,
+        description: "Let Implet avatars follow your cursor, blink, and react to moods across Hermes. Turn off for still 3D portraits everywhere.",
+        label: "Animate Implets",
+        onChange: setGlobalAnimated2
+      }
+    );
+  }
+  return /* @__PURE__ */ jsxs("label", { className: "bs-motion-toggle", children: [
+    /* @__PURE__ */ jsx(
+      "input",
+      {
+        type: "checkbox",
+        checked: globalAnimated,
+        onChange: (e) => setGlobalAnimated2(e.target.checked)
+      }
+    ),
+    /* @__PURE__ */ jsx("span", { children: "Animate Implets" })
+  ] });
 }
 
 // src/dna.ts
@@ -1460,24 +1514,24 @@ async function renderImpletPng(shape) {
   return canvas.toDataURL("image/png");
 }
 
-// node_modules/@implets/react/dist/index.js
+// ../implets-wt-perf/packages/react/dist/index.js
 import { useEffect, useId, useLayoutEffect, useMemo, useRef } from "react";
 import { jsx as jsx2 } from "react/jsx-runtime";
 import { useCallback, useEffect as useEffect2, useMemo as useMemo2, useRef as useRef2, useState } from "react";
 
-// node_modules/@implets/react/node_modules/lucide-react/dist/esm/createLucideIcon.js
+// ../implets-wt-perf/node_modules/lucide-react/dist/esm/createLucideIcon.js
 import { forwardRef as forwardRef2, createElement as createElement2 } from "react";
 
-// node_modules/@implets/react/node_modules/lucide-react/dist/esm/shared/src/utils.js
+// ../implets-wt-perf/node_modules/lucide-react/dist/esm/shared/src/utils.js
 var toKebabCase = (string) => string.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 var mergeClasses = (...classes) => classes.filter((className, index, array) => {
   return Boolean(className) && className.trim() !== "" && array.indexOf(className) === index;
 }).join(" ").trim();
 
-// node_modules/@implets/react/node_modules/lucide-react/dist/esm/Icon.js
+// ../implets-wt-perf/node_modules/lucide-react/dist/esm/Icon.js
 import { forwardRef, createElement } from "react";
 
-// node_modules/@implets/react/node_modules/lucide-react/dist/esm/defaultAttributes.js
+// ../implets-wt-perf/node_modules/lucide-react/dist/esm/defaultAttributes.js
 var defaultAttributes = {
   xmlns: "http://www.w3.org/2000/svg",
   width: 24,
@@ -1490,7 +1544,7 @@ var defaultAttributes = {
   strokeLinejoin: "round"
 };
 
-// node_modules/@implets/react/node_modules/lucide-react/dist/esm/Icon.js
+// ../implets-wt-perf/node_modules/lucide-react/dist/esm/Icon.js
 var Icon = forwardRef(
   ({
     color = "currentColor",
@@ -1522,7 +1576,7 @@ var Icon = forwardRef(
   }
 );
 
-// node_modules/@implets/react/node_modules/lucide-react/dist/esm/createLucideIcon.js
+// ../implets-wt-perf/node_modules/lucide-react/dist/esm/createLucideIcon.js
 var createLucideIcon = (iconName, iconNode) => {
   const Component = forwardRef2(
     ({ className, ...props }, ref) => createElement2(Icon, {
@@ -1536,7 +1590,7 @@ var createLucideIcon = (iconName, iconNode) => {
   return Component;
 };
 
-// node_modules/@implets/react/node_modules/lucide-react/dist/esm/icons/dices.js
+// ../implets-wt-perf/node_modules/lucide-react/dist/esm/icons/dices.js
 var __iconNode = [
   ["rect", { width: "12", height: "12", x: "2", y: "10", rx: "2", ry: "2", key: "6agr2n" }],
   [
@@ -1550,7 +1604,7 @@ var __iconNode = [
 ];
 var Dices = createLucideIcon("Dices", __iconNode);
 
-// node_modules/@implets/react/node_modules/lucide-react/dist/esm/icons/ellipsis.js
+// ../implets-wt-perf/node_modules/lucide-react/dist/esm/icons/ellipsis.js
 var __iconNode2 = [
   ["circle", { cx: "12", cy: "12", r: "1", key: "41hilf" }],
   ["circle", { cx: "19", cy: "12", r: "1", key: "1wjl8i" }],
@@ -1558,28 +1612,38 @@ var __iconNode2 = [
 ];
 var Ellipsis = createLucideIcon("Ellipsis", __iconNode2);
 
-// node_modules/@implets/react/node_modules/lucide-react/dist/esm/icons/lock-open.js
+// ../implets-wt-perf/node_modules/lucide-react/dist/esm/icons/lock-open.js
 var __iconNode3 = [
   ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
   ["path", { d: "M7 11V7a5 5 0 0 1 9.9-1", key: "1mm8w8" }]
 ];
 var LockOpen = createLucideIcon("LockOpen", __iconNode3);
 
-// node_modules/@implets/react/node_modules/lucide-react/dist/esm/icons/lock.js
+// ../implets-wt-perf/node_modules/lucide-react/dist/esm/icons/lock.js
 var __iconNode4 = [
   ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
   ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
 ];
 var Lock = createLucideIcon("Lock", __iconNode4);
 
-// node_modules/@implets/react/node_modules/lucide-react/dist/esm/icons/undo-2.js
+// ../implets-wt-perf/node_modules/lucide-react/dist/esm/icons/shuffle.js
 var __iconNode5 = [
+  ["path", { d: "m18 14 4 4-4 4", key: "10pe0f" }],
+  ["path", { d: "m18 2 4 4-4 4", key: "pucp1d" }],
+  ["path", { d: "M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22", key: "1ailkh" }],
+  ["path", { d: "M2 6h1.972a4 4 0 0 1 3.6 2.2", key: "km57vx" }],
+  ["path", { d: "M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45", key: "os18l9" }]
+];
+var Shuffle = createLucideIcon("Shuffle", __iconNode5);
+
+// ../implets-wt-perf/node_modules/lucide-react/dist/esm/icons/undo-2.js
+var __iconNode6 = [
   ["path", { d: "M9 14 4 9l5-5", key: "102s5s" }],
   ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11", key: "f3b9sd" }]
 ];
-var Undo2 = createLucideIcon("Undo2", __iconNode5);
+var Undo2 = createLucideIcon("Undo2", __iconNode6);
 
-// node_modules/@implets/react/dist/index.js
+// ../implets-wt-perf/packages/react/dist/index.js
 import { Fragment, jsx as jsx22, jsxs as jsxs2 } from "react/jsx-runtime";
 var useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 function useSvgId(prefix) {
@@ -1880,6 +1944,7 @@ function ImpletStudio({
   showNameInput = true,
   extraExportActions,
   footerSlot,
+  stageSlot,
   exploded = false,
   lightX,
   lightY,
@@ -1898,6 +1963,7 @@ function ImpletStudio({
   const [backdrop, setBackdrop] = useState("soft");
   const [locks, setLocks] = useState({ body: false, eyes: false, head: false, face: false, neck: false });
   const [openMenu, setOpenMenu] = useState(false);
+  const [openBackdrop, setOpenBackdrop] = useState(false);
   const [openColorSlot, setOpenColorSlot] = useState(null);
   const [undoStack, setUndoStack] = useState([]);
   const [toast, flashToast] = useToast();
@@ -1960,6 +2026,7 @@ function ImpletStudio({
       if (e.key === "Escape") {
         if (openColorSlot) setOpenColorSlot(null);
         else if (openMenu) setOpenMenu(false);
+        else if (openBackdrop) setOpenBackdrop(false);
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
         const active = document.activeElement;
@@ -1971,7 +2038,7 @@ function ImpletStudio({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [openColorSlot, openMenu, handleUndo]);
+  }, [openColorSlot, openMenu, openBackdrop, handleUndo]);
   const colorsOnBot = useMemo2(() => {
     const out = [];
     const push = (hex, label) => {
@@ -2224,7 +2291,7 @@ function ImpletStudio({
     ...headBase.map((id) => ({ id, label: IMPLET_TOPPER_LABELS[id] })),
     ...headPack.map((p) => ({ id: p.token, label: p.item.label }))
   ];
-  const effectiveTint = config.glassesTint === "auto" ? config.glasses === "shades" ? "sun" : "clear" : config.glassesTint;
+  const effectiveTint = config.glassesTint === "auto" ? config.glasses === "shades" || config.glasses === "aviator" ? "sun" : "clear" : config.glassesTint;
   return /* @__PURE__ */ jsxs2(
     "div",
     {
@@ -2233,6 +2300,7 @@ function ImpletStudio({
       onClick: () => {
         if (openColorSlot) setOpenColorSlot(null);
         if (openMenu) setOpenMenu(false);
+        if (openBackdrop) setOpenBackdrop(false);
       },
       children: [
         /* @__PURE__ */ jsxs2("div", { className: "bs-grid", children: [
@@ -2263,95 +2331,127 @@ function ImpletStudio({
             )
           ] }, id)) }),
           /* @__PURE__ */ jsx22("div", { className: "bs-stage-col", children: /* @__PURE__ */ jsxs2("div", { style: { minHeight: `min(100cqi, ${stageSize + 8}px)` }, className: `bs-stage${backdrop !== "soft" ? ` bg-${backdrop}` : ""}`, children: [
-            /* @__PURE__ */ jsx22("div", { className: "bs-tl", children: /* @__PURE__ */ jsx22("div", { className: "bs-bg-dots", title: "Stage backdrop", children: BACKDROPS.map(([id, tip]) => /* @__PURE__ */ jsx22(
+            /* @__PURE__ */ jsx22("div", { className: "bs-tl", children: /* @__PURE__ */ jsx22("div", { className: `bs-bg-dots${openBackdrop ? " open" : ""}`, role: "group", "aria-label": "Stage backdrop", onClick: (e) => e.stopPropagation(), children: (openBackdrop ? BACKDROPS : BACKDROPS.filter(([id]) => id === backdrop)).map(([id, tip]) => /* @__PURE__ */ jsx22(
               "button",
               {
                 type: "button",
                 className: `bs-bg-dot d-${id}${backdrop === id ? " active" : ""}`,
-                title: `Backdrop: ${tip}`,
-                onClick: () => setBackdrop(id)
+                title: openBackdrop ? `Backdrop: ${tip}` : `Backdrop: ${tip} (change)`,
+                "aria-label": openBackdrop ? `Backdrop: ${tip}` : `Change backdrop (now ${tip})`,
+                "aria-expanded": openBackdrop ? void 0 : false,
+                "aria-pressed": openBackdrop ? backdrop === id : void 0,
+                onClick: () => {
+                  if (!openBackdrop) {
+                    setOpenMenu(false);
+                    setOpenColorSlot(null);
+                    setOpenBackdrop(true);
+                    return;
+                  }
+                  setBackdrop(id);
+                  setOpenBackdrop(false);
+                }
               },
               id
             )) }) }),
-            /* @__PURE__ */ jsxs2("div", { className: "bs-tr", children: [
-              /* @__PURE__ */ jsx22("button", { type: "button", className: "bs-btn icon", title: `Undo (${undoStack.length})`, disabled: !undoStack.length, onClick: handleUndo, children: /* @__PURE__ */ jsx22(Undo2, { size: 16 }) }),
-              /* @__PURE__ */ jsx22("button", { type: "button", className: "bs-btn icon", title: "Randomize unlocked slots", onClick: randomize, children: /* @__PURE__ */ jsx22(Dices, { size: 16 }) }),
-              /* @__PURE__ */ jsxs2("div", { className: "bs-menu-anchor", onClick: (e) => e.stopPropagation(), children: [
+            /* @__PURE__ */ jsx22("div", { className: "bs-tr", children: /* @__PURE__ */ jsxs2("div", { className: "bs-menu-anchor", onClick: (e) => e.stopPropagation(), children: [
+              /* @__PURE__ */ jsx22(
+                "button",
+                {
+                  type: "button",
+                  className: "bs-btn icon",
+                  title: "More actions",
+                  onClick: () => {
+                    setOpenColorSlot(null);
+                    setOpenBackdrop(false);
+                    setOpenMenu((v) => !v);
+                  },
+                  children: /* @__PURE__ */ jsx22(Ellipsis, { size: 16 })
+                }
+              ),
+              openMenu && /* @__PURE__ */ jsxs2("div", { className: "bs-menu", children: [
+                /* @__PURE__ */ jsxs2(
+                  "button",
+                  {
+                    type: "button",
+                    className: "bs-menu-item",
+                    title: "Undo (Ctrl/\u2318+Z)",
+                    disabled: !undoStack.length,
+                    onClick: () => {
+                      setOpenMenu(false);
+                      handleUndo();
+                    },
+                    children: [
+                      /* @__PURE__ */ jsx22(Undo2, { size: 14 }),
+                      " Undo",
+                      undoStack.length ? ` (${undoStack.length})` : ""
+                    ]
+                  }
+                ),
                 /* @__PURE__ */ jsx22(
                   "button",
                   {
                     type: "button",
-                    className: "bs-btn icon",
-                    title: "More actions",
+                    className: "bs-menu-item",
                     onClick: () => {
-                      setOpenColorSlot(null);
-                      setOpenMenu((v) => !v);
+                      setOpenMenu(false);
+                      commit((p) => ({ ...p, topper: "", glasses: "", neck: "", flair: "" }));
+                      flashToast("Cleared accessories");
                     },
-                    children: /* @__PURE__ */ jsx22(Ellipsis, { size: 16 })
+                    children: "Clear accessories"
                   }
                 ),
-                openMenu && /* @__PURE__ */ jsxs2("div", { className: "bs-menu", children: [
-                  /* @__PURE__ */ jsx22(
-                    "button",
-                    {
-                      type: "button",
-                      className: "bs-menu-item",
-                      onClick: () => {
-                        setOpenMenu(false);
-                        commit((p) => ({ ...p, topper: "", glasses: "", neck: "", flair: "" }));
-                        flashToast("Cleared accessories");
-                      },
-                      children: "Clear accessories"
-                    }
-                  ),
-                  /* @__PURE__ */ jsx22(
-                    "button",
-                    {
-                      type: "button",
-                      className: "bs-menu-item danger",
-                      onClick: () => {
-                        setOpenMenu(false);
-                        commit(() => ({ ...DEFAULT_IMPLET_CONFIG }));
-                        flashToast("Reset to default");
-                      },
-                      children: "Reset Implet"
-                    }
-                  )
-                ] })
+                /* @__PURE__ */ jsx22(
+                  "button",
+                  {
+                    type: "button",
+                    className: "bs-menu-item danger",
+                    onClick: () => {
+                      setOpenMenu(false);
+                      commit(() => ({ ...DEFAULT_IMPLET_CONFIG }));
+                      flashToast("Reset to default");
+                    },
+                    children: "Reset Implet"
+                  }
+                )
               ] })
-            ] }),
+            ] }) }),
+            stageSlot && /* @__PURE__ */ jsx22("div", { className: "bs-tc", children: stageSlot }),
             !showDnaBar && toast && /* @__PURE__ */ jsx22("span", { role: "status", "aria-live": "polite", className: "bs-preview-badge", children: toast }),
             /* @__PURE__ */ jsx22("div", { className: "bs-stage-bot", children: /* @__PURE__ */ jsx22(Implet, { config, size: stageSize, exploded, lightX, lightY }) }),
             /* @__PURE__ */ jsx22("div", { className: "bs-bl", children: /* @__PURE__ */ jsxs2("div", { className: "bs-roster-inset", title: "Actual avatar size (34px)", children: [
               /* @__PURE__ */ jsx22(Implet, { config, size: 34, animated: false }),
               /* @__PURE__ */ jsx22("span", { children: "34px" })
             ] }) }),
-            showNameInput && /* @__PURE__ */ jsxs2("div", { className: "bs-br", children: [
-              /* @__PURE__ */ jsx22(
-                "input",
-                {
-                  type: "text",
-                  className: "bs-name-input",
-                  value: name,
-                  placeholder: "Name\u2026",
-                  "aria-label": "Implet name",
-                  onChange: (e) => setName(e.target.value)
-                }
-              ),
-              /* @__PURE__ */ jsx22(
-                "button",
-                {
-                  type: "button",
-                  className: "bs-name-dice",
-                  title: "Suggest a cute Implet name",
-                  onClick: () => {
-                    const next = pickCuteName(name);
-                    setName(next);
-                    flashToast(`Meet ${next}!`);
-                  },
-                  children: /* @__PURE__ */ jsx22(Dices, { size: 14 })
-                }
-              )
+            /* @__PURE__ */ jsxs2("div", { className: `bs-br${showNameInput ? "" : " bare"}`, children: [
+              showNameInput && /* @__PURE__ */ jsxs2(Fragment, { children: [
+                /* @__PURE__ */ jsx22(
+                  "input",
+                  {
+                    type: "text",
+                    className: "bs-name-input",
+                    value: name,
+                    placeholder: "Name\u2026",
+                    "aria-label": "Implet name",
+                    onChange: (e) => setName(e.target.value)
+                  }
+                ),
+                /* @__PURE__ */ jsx22(
+                  "button",
+                  {
+                    type: "button",
+                    className: "bs-name-dice",
+                    title: "Suggest a cute Implet name",
+                    "aria-label": "Random name",
+                    onClick: () => {
+                      const next = pickCuteName(name);
+                      setName(next);
+                    },
+                    children: /* @__PURE__ */ jsx22(Shuffle, { size: 14 })
+                  }
+                ),
+                /* @__PURE__ */ jsx22("span", { className: "bs-br-sep", "aria-hidden": "true" })
+              ] }),
+              /* @__PURE__ */ jsx22("button", { type: "button", className: "bs-name-dice bs-look-dice", title: "Randomize the look (unlocked slots)", "aria-label": "Randomize look", onClick: randomize, children: /* @__PURE__ */ jsx22(Dices, { size: 15 }) })
             ] })
           ] }) }),
           /* @__PURE__ */ jsxs2("div", { className: "bs-editor", children: [
@@ -2732,7 +2832,7 @@ function PickerEditor({ name, color, shape, hasPhoto, onSelect }) {
   );
 }
 
-// node_modules/@implets/react/src/implet-studio.css
+// ../implets-wt-perf/packages/react/src/implet-studio.css
 var implet_studio_default = `.implet-exploded svg { overflow: visible; }\r
 .implet-exploded [data-layer] { transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1); }\r
 .implet-exploded [data-layer='shadow'] { transform: translate(0px, 9px); }\r
@@ -2849,6 +2949,8 @@ var implet_studio_default = `.implet-exploded svg { overflow: visible; }\r
   max-width: 100%;\r
 }\r
 .bs-stage-bot svg { max-width: 100%; height: auto; }\r
+/* Narrow stages: give the top and bottom controls their own bands so they never cover the Implet. */\r
+@container studio (max-width: 640px) { .bs-stage { padding: 50px 4px 54px; } }\r
 .bs-stage.bg-light { background: #f3f5f9; color: #161822; }\r
 .bs-stage.bg-dark { background: #10131a; color: #eef0f6; }\r
 .bs-stage.bg-checker {\r
@@ -2864,6 +2966,8 @@ var implet_studio_default = `.implet-exploded svg { overflow: visible; }\r
   gap: 4px;\r
 }\r
 .bs-tl { top: 8px; left: 8px; }\r
+/* Host call to action, centered on the top edge between the backdrop and menu buttons. */\r
+.bs-tc { position: absolute; z-index: 3; top: 8px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 16px); }\r
 .bs-tr { top: 8px; right: 8px; }\r
 .bs-bl { bottom: 8px; left: 8px; }\r
 .bs-br {\r
@@ -2875,6 +2979,9 @@ var implet_studio_default = `.implet-exploded svg { overflow: visible; }\r
   border: 1px solid rgba(255, 255, 255, 0.2);\r
   backdrop-filter: blur(6px);\r
 }\r
+.bs-br.bare { padding: 2px 3px; }\r
+.bs-br-sep { width: 1px; align-self: stretch; margin: 3px 1px; background: rgba(255, 255, 255, 0.22); }\r
+.bs-stage.bg-light .bs-br-sep { background: rgba(22, 24, 34, 0.18); }\r
 .bs-bg-dots {\r
   display: inline-flex;\r
   align-items: center;\r
@@ -2928,7 +3035,10 @@ var implet_studio_default = `.implet-exploded svg { overflow: visible; }\r
   padding: 0;\r
 }\r
 .bs-name-dice:hover { background: rgba(255, 255, 255, 0.26); }\r
+.bs-look-dice { width: 28px; height: 28px; background: rgba(59, 130, 246, 0.42); }\r
+.bs-look-dice:hover { background: rgba(59, 130, 246, 0.62); }\r
 .bs-stage.bg-light .bs-name-dice { background: rgba(22, 24, 34, 0.08); color: #161822; }\r
+.bs-stage.bg-light .bs-look-dice { background: rgba(37, 99, 235, 0.16); }\r
 \r
 .bs-roster-inset {\r
   display: inline-flex;\r
@@ -3045,6 +3155,8 @@ var implet_studio_default = `.implet-exploded svg { overflow: visible; }\r
   cursor: pointer;\r
 }\r
 .bs-menu-item:hover { background: var(--bs-secondary); }\r
+.bs-menu-item { display: flex; align-items: center; gap: 6px; }\r
+.bs-menu-item:disabled { opacity: 0.45; cursor: default; }\r
 .bs-menu-item.danger { color: #f87171; }\r
 \r
 .bs-editor { min-height: 268px; gap: 10px; }\r
@@ -3413,11 +3525,17 @@ function mountStyles(ctx) {
 
 // src/index.tsx
 import { jsx as jsx6 } from "react/jsx-runtime";
+var DESKTOP_RUNTIME = { activeFps: 30, ambientFps: 12, pauseWhenUnfocused: true };
+function configureDesktopRuntime() {
+  const configure = configureImpletRuntime;
+  configure?.(DESKTOP_RUNTIME);
+}
 var plugin = {
   id: "implets",
   name: "Implets",
   register(ctx) {
     if (!sdk3.AGENT_AVATAR_PROVIDER_AREA) return;
+    configureDesktopRuntime();
     initMotionPrefs(ctx);
     mountStyles(ctx);
     ctx.register({
@@ -3450,6 +3568,7 @@ var plugin = {
 };
 var index_default = plugin;
 export {
+  DESKTOP_RUNTIME,
   index_default as default
 };
 /*! Bundled license information:
@@ -3462,6 +3581,7 @@ lucide-react/dist/esm/icons/dices.js:
 lucide-react/dist/esm/icons/ellipsis.js:
 lucide-react/dist/esm/icons/lock-open.js:
 lucide-react/dist/esm/icons/lock.js:
+lucide-react/dist/esm/icons/shuffle.js:
 lucide-react/dist/esm/icons/undo-2.js:
 lucide-react/dist/esm/lucide-react.js:
   (**
