@@ -1,124 +1,6 @@
 // src/index.tsx
 import * as sdk3 from "@hermes/plugin-sdk";
 
-// src/appearance-settings.tsx
-import * as sdk from "@hermes/plugin-sdk";
-
-// src/motion.ts
-import { useSyncExternalStore } from "react";
-var GLOBAL_KEY = "motion.global";
-var DISABLED_AGENTS_KEY = "motion.disabledAgents";
-var REMEMBERED_IMPLET_PREFIX = "remembered.implet.";
-var REMEMBERED_ORB_PREFIX = "remembered.orb.";
-var storage;
-var snapshot = { globalAnimated: true, disabledAgents: /* @__PURE__ */ new Set() };
-var listeners = /* @__PURE__ */ new Set();
-function normalizeAgentKey(name) {
-  const key = name.trim().toLowerCase();
-  return key === "hermes" ? "default" : key;
-}
-function ownerStorageKey(owner) {
-  return `${owner.connectionId?.trim() || "local"}::${normalizeAgentKey(owner.profile)}`;
-}
-function getRememberedImplet(owner) {
-  const value = storage?.get(REMEMBERED_IMPLET_PREFIX + ownerStorageKey(owner), null);
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-function setRememberedImplet(owner, dna) {
-  if (dna.trim()) storage?.set(REMEMBERED_IMPLET_PREFIX + ownerStorageKey(owner), dna.trim());
-}
-function getRememberedOrb(owner) {
-  const value = storage?.get(REMEMBERED_ORB_PREFIX + ownerStorageKey(owner), null);
-  return typeof value === "string" && value.trim().toLowerCase().startsWith("orb:") ? value.trim() : null;
-}
-function setRememberedOrb(owner, orbShape) {
-  if (orbShape.trim().toLowerCase().startsWith("orb:")) {
-    storage?.set(REMEMBERED_ORB_PREFIX + ownerStorageKey(owner), orbShape.trim());
-  }
-}
-function emit(next) {
-  snapshot = next;
-  for (const listener of listeners) listener();
-}
-function initMotionPrefs(ctx) {
-  storage = ctx.storage;
-  const globalAnimated = storage?.get(GLOBAL_KEY, true) !== false;
-  const rawList = storage?.get(DISABLED_AGENTS_KEY, []);
-  const disabled = new Set(
-    Array.isArray(rawList) ? rawList.filter((v) => typeof v === "string" && Boolean(v.trim())).map(normalizeAgentKey) : []
-  );
-  emit({ globalAnimated, disabledAgents: disabled });
-  ctx.onDispose(() => {
-    storage = void 0;
-    emit({ globalAnimated: true, disabledAgents: /* @__PURE__ */ new Set() });
-  });
-}
-function setGlobalAnimated(enabled) {
-  storage?.set(GLOBAL_KEY, enabled);
-  emit({ ...snapshot, globalAnimated: enabled });
-}
-function setAgentAnimated(name, enabled) {
-  const key = normalizeAgentKey(name);
-  if (!key) return;
-  const next = new Set(snapshot.disabledAgents);
-  if (enabled) next.delete(key);
-  else next.add(key);
-  storage?.set(DISABLED_AGENTS_KEY, [...next]);
-  emit({ ...snapshot, disabledAgents: next });
-}
-function subscribe(listener) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-function getSnapshot() {
-  return snapshot;
-}
-function useMotionPrefs() {
-  const state = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
-  return {
-    globalAnimated: state.globalAnimated,
-    isAgentPreferenceEnabled: (name) => {
-      const key = normalizeAgentKey(name);
-      return !key || !state.disabledAgents.has(key);
-    },
-    isImpletAnimated: (name) => {
-      const key = normalizeAgentKey(name);
-      return state.globalAnimated && (!key || !state.disabledAgents.has(key));
-    },
-    setGlobalAnimated,
-    setAgentAnimated
-  };
-}
-
-// src/appearance-settings.tsx
-import { jsx, jsxs } from "react/jsx-runtime";
-function AppearanceMotionSetting() {
-  const { globalAnimated, setGlobalAnimated: setGlobalAnimated2 } = useMotionPrefs();
-  const ToggleRow2 = sdk.ToggleRow;
-  if (ToggleRow2) {
-    return /* @__PURE__ */ jsx(
-      ToggleRow2,
-      {
-        checked: globalAnimated,
-        description: "Let Implet avatars follow your cursor, blink, and react to moods across Hermes. Turn off for still 3D portraits everywhere.",
-        label: "Animate Implets",
-        onChange: setGlobalAnimated2
-      }
-    );
-  }
-  return /* @__PURE__ */ jsxs("label", { className: "bs-motion-toggle", children: [
-    /* @__PURE__ */ jsx(
-      "input",
-      {
-        type: "checkbox",
-        checked: globalAnimated,
-        onChange: (e) => setGlobalAnimated2(e.target.checked)
-      }
-    ),
-    /* @__PURE__ */ jsx("span", { children: "Animate Implets" })
-  ] });
-}
-
 // node_modules/@implets/core/dist/index.unminified.js
 function itemLabels(items, overrides = {}) {
   return { ...Object.fromEntries(items.map((id) => [id, id[0].toUpperCase() + id.slice(1)])), ...overrides };
@@ -175,7 +57,7 @@ var IMPLET_TOPPER_LABELS = itemLabels(IMPLET_TOPPERS, {
   tophat: "Top Hat",
   "cat-ears": "Cat Ears"
 });
-var IMPLET_GLASSES = ["round", "shades", "cat", "visor", "monocle"];
+var IMPLET_GLASSES = ["round", "shades", "cat", "visor", "monocle", "aviator"];
 var IMPLET_GLASSES_TINTS = ["auto", "clear", "sun"];
 var IMPLET_GLASSES_LABELS = itemLabels(IMPLET_GLASSES, { "": "None", shades: "Wayfarer", cat: "Cat-Eye" });
 var IMPLET_NECKS = ["bowtie", "scarf", "tie", "headphones", "bandana", "pearls", "star-necklace"];
@@ -505,7 +387,7 @@ function autoBase(bodyColor) {
   };
 }
 var AUTO_SLOT_HEX = Object.fromEntries(
-  presets("crown:f59e0b halo:f59e0b cowboy:8b4f24 tophat:232938 wizard:3b2d75 sprout:22c55e round:1e2432 shades:0e1118 visor:38bdf8 monocle:f59e0b headphones:1f2430 pearls:f4f6fa star-necklace:f59e0b sparkle:fde047 earrings:f59e0b blush:fb7185").map(([k, hex]) => [k, `#${hex}`])
+  presets("crown:f59e0b halo:f59e0b cowboy:8b4f24 tophat:232938 wizard:3b2d75 sprout:22c55e round:1e2432 shades:0e1118 visor:38bdf8 monocle:f59e0b aviator:94a3b8 headphones:1f2430 pearls:f4f6fa star-necklace:f59e0b sparkle:fde047 earrings:f59e0b blush:fb7185").map(([k, hex]) => [k, `#${hex}`])
 );
 function autoColorForSlot(slot, bodyColor, cfg) {
   const { isDark, autoAccent, autoHair } = autoBase(bodyColor);
@@ -619,6 +501,15 @@ var SLOTS = {
   f: ["flair", IMPLET_FLAIRS]
 };
 var SLOT_ENTRIES = Object.entries(SLOTS);
+var SEED_CATALOGUE = {
+  variants: ["pebble", "orb", "squircle", "pill", "cloud", "clover", "star", "gem", "drop", "hex", "dome", "wedge"],
+  colors: ["#8b5cf6", "#6366f1", "#38bdf8", "#06b6d4", "#14b8a6", "#10b981", "#84cc16", "#f59e0b", "#f97316", "#fb7185", "#f43f5e", "#d946ef", "#3b82f6", "#eab308", "#c26546", "#475569", "#1f2430", "#e7ecf3"],
+  eyeShapes: ["pill", "round", "almond", "happy", "anime", "star"],
+  toppers: ["tuft", "quiff", "curly", "mohawk", "bob", "pigtails", "ponytail", "bow-hair", "updo", "side-part", "beanie", "beret", "cowboy", "cap", "crown", "tophat", "wizard", "cat-ears", "sprout", "halo"],
+  glasses: ["round", "shades", "cat", "visor", "monocle"],
+  necks: ["bowtie", "scarf", "tie", "headphones", "bandana", "pearls", "star-necklace"],
+  flairs: ["freckles", "blush", "earrings", "sparkle", "mustache", "beard", "goatee", "long-beard", "sideburns"]
+};
 function slotToken(key, val) {
   if (key === "f" && val === "stubble") return "beard";
   return typeof val === "string" && (SLOTS[key][1].includes(val) || isPackToken(val)) ? val : "";
@@ -693,16 +584,18 @@ function impletFromSeed(seed) {
   const h1 = hashSeed(key);
   const h2 = hashSeed(`${key}:style`);
   const h3 = hashSeed(`${key}:gear`);
+  const S = SEED_CATALOGUE, at = (list, n) => list[n % list.length];
   return {
     ...DEFAULT_IMPLET_CONFIG,
-    variant: IMPLET_VARIANTS[h1 % IMPLET_VARIANTS.length],
+    variant: at(S.variants, h1),
     finish: (h2 & 3) === 0 ? "gloss" : "clay",
-    color: BODY_PRESETS[(h1 >>> 4) % (BODY_PRESETS.length - 1)].hex,
-    eyeShape: IMPLET_EYE_SHAPES[(h2 >>> 2) % IMPLET_EYE_SHAPES.length],
-    topper: (h3 & 7) < 5 ? IMPLET_TOPPERS[(h3 >>> 3) % IMPLET_TOPPERS.length] : "",
-    glasses: (h3 >>> 8) % 3 === 0 ? IMPLET_GLASSES[(h3 >>> 10) % IMPLET_GLASSES.length] : "",
-    neck: (h3 >>> 14) % 3 === 0 ? IMPLET_NECKS[(h3 >>> 16) % IMPLET_NECKS.length] : "",
-    flair: (h3 >>> 20) % 4 === 0 ? IMPLET_FLAIRS[(h3 >>> 22) % IMPLET_FLAIRS.length] : ""
+    // The last preset (near-white) is skipped for seeds.
+    color: S.colors[(h1 >>> 4) % (S.colors.length - 1)],
+    eyeShape: at(S.eyeShapes, h2 >>> 2),
+    topper: (h3 & 7) < 5 ? at(S.toppers, h3 >>> 3) : "",
+    glasses: (h3 >>> 8) % 3 === 0 ? at(S.glasses, h3 >>> 10) : "",
+    neck: (h3 >>> 14) % 3 === 0 ? at(S.necks, h3 >>> 16) : "",
+    flair: (h3 >>> 20) % 4 === 0 ? at(S.flairs, h3 >>> 22) : ""
   };
 }
 function randomImpletConfig(rng = Math.random) {
@@ -820,11 +713,24 @@ function renderAccessoryParts(cfg, uid, p, acc) {
     },
     sparkle: () => `<g transform="translate(${f1(22 + side + 1.2)} ${f1(cy + 5.3)})" fill="${acc.hasCustomFlairColor ? acc.flairLit : acc.goldLit}" stroke="${acc.hasCustomFlairColor ? acc.flairShadow : acc.goldShadow}" stroke-width=".35"><path d="M0-3.3L.9-.9L3.3 0L.9 .9L0 3.3L-.9 .9L-3.3 0L-.9-.9Z"/><circle cx="-3" cy="-3.7" r=".95" stroke="none"/></g>`
   };
-  const isSun = cfg.glassesTint === "sun" || cfg.glassesTint !== "clear" && cfg.glasses === "shades", lensFill = isSun ? lnF : "rgba(255,255,255,0.16)";
+  const isSun = cfg.glassesTint === "sun" || cfg.glassesTint !== "clear" && (cfg.glasses === "shades" || cfg.glasses === "aviator"), lensFill = isSun ? lnF : "rgba(255,255,255,0.16)";
   const glint = (cx) => isSun ? `<line x1="${f2(cx - lensR * 0.48)}" y1="${f2(-lensR * 0.42)}" x2="${f2(cx - lensR * 0.08)}" y2="${f2(-lensR * 0.02)}" stroke="#fff" stroke-linecap="round" stroke-width=".9" opacity=".32"/>` : "";
   const glWrap = (inner) => `<g transform="translate(0 ${f2(eyeY)})">${inner}</g>`;
   const rFrame = acc.hasCustomGlassesColor ? acc.glassesMid : "#1e2432", sFrame = acc.hasCustomGlassesColor ? acc.glassesMid : "#0e1118", sRivet = acc.hasCustomGlassesColor ? acc.glassesLit : "#cbd5e1";
   const glassesMap = {
+    aviator: () => {
+      const K = 1.12, OFF = clamp((0.96 * K * lensR - Math.min(0.96 * K * lensR, sep - 1.1)) / lensR, 0, 0.26), rim = acc.hasCustomGlassesColor ? acc.glassesMid : "#94a3b8", hi = acc.hasCustomGlassesColor ? acc.glassesLit : "#f1f5f9";
+      const at = (cx, d) => (u2, v) => `${f2(cx + d * (u2 * K + OFF) * lensR)} ${f2(v * K * lensR)}`;
+      const inX = (cx, d) => cx + d * (OFF - 0.7 * K) * lensR, browY = -0.9 * K * lensR, bridgeY = -0.32 * K * lensR;
+      const side2 = ([cx, d]) => {
+        const q = at(cx, d);
+        const shape = `M${q(-0.62, -0.86)}Q${q(0.3, -1)} ${q(1.16, -0.9)}C${q(1.42, -0.84)} ${q(1.42, -0.3)} ${q(1.2, 0.25)}C${q(0.92, 0.95)} ${q(0.3, 1.38)} ${q(-0.3, 1.3)}C${q(-0.82, 1.22)} ${q(-0.96, 0.5)} ${q(-0.88, -0.2)}C${q(-0.84, -0.6)} ${q(-0.76, -0.84)} ${q(-0.62, -0.86)}Z`;
+        const shine = isSun ? `<path d="M${q(-0.45, -0.5)}L${q(0.1, 0.12)}" stroke="#fff" stroke-linecap="round" stroke-width=".9" opacity=".32"/>` : "";
+        return `<path d="${shape}" fill="${lensFill}" stroke="${rim}" stroke-linejoin="round" stroke-width=".7"/><path d="${shape}" fill="none" stroke="${hi}" stroke-width=".25" opacity=".7"/>${shine}<circle cx="${f2(cx + d * (1.3 * K + OFF) * lensR)}" cy="${f2(-0.86 * K * lensR)}" r=".6" fill="${hi}" stroke="${rim}" stroke-width=".25"/>`;
+      };
+      const lxIn = inX(lx, -1), rxIn = inX(rx, 1);
+      return glWrap(`${[[lx, -1], [rx, 1]].map(side2).join("")}<path d="M${f2(lxIn)} ${f2(browY)}L${f2(rxIn)} ${f2(browY)}" stroke="${rim}" stroke-linecap="round" stroke-width=".85"/><path d="M${f2(lxIn + 0.2)} ${f2(bridgeY)}Q22 ${f2(bridgeY - lensR * 0.42)} ${f2(rxIn - 0.2)} ${f2(bridgeY)}" fill="none" stroke="${rim}" stroke-linecap="round" stroke-width=".7"/>`);
+    },
     round: () => glWrap(`${[lx, rx].map((cx) => `<circle cx="${f2(cx)}" r="${f2(lensR)}" fill="${lensFill}" stroke="${rFrame}" stroke-width="1.25"/>`).join("")}${glint(lx)}${glint(rx)}<path d="M${f2(lx + lensR - 0.2)} 0Q22-1.3 ${f2(rx - lensR + 0.2)} 0" fill="none" stroke="${rFrame}" stroke-width="1.15"/>`),
     shades: () => {
       const outW = lensR * 1.24, inW = Math.min(lensR * 0.94, Math.max(2.1, sep - 1.55)), topY = -lensR * 0.82, inTopY = -lensR * 0.72, botY = lensR * 0.9;
@@ -1193,7 +1099,37 @@ function renderAccessoryThumbSvg(slot, itemId, cfg = {}, size = 32, idPrefix) {
 var SHY_AIM = { x: -0.78, y: -0.32 };
 var f24 = (n) => n.toFixed(2);
 var num = (raw, fallback) => Number.isFinite(Number(raw)) ? Number(raw) : fallback;
+var svgHandles = /* @__PURE__ */ new WeakMap();
+var attributes = /* @__PURE__ */ new WeakMap();
+function handlesFor(svg) {
+  let handles = svgHandles.get(svg);
+  if (!handles) {
+    const elements = /* @__PURE__ */ new Map();
+    for (const child of svg.querySelectorAll("*")) {
+      for (const name of child.getAttributeNames()) {
+        const selector = `[${name}]`;
+        if (name.startsWith("data-") && !elements.has(selector)) elements.set(selector, child);
+      }
+    }
+    handles = { elements, dots: svg.querySelectorAll("[data-dot]"), zzz: svg.querySelectorAll("[data-z]"), width: 0 };
+    svgHandles.set(svg, handles);
+  }
+  return handles;
+}
+function writeAttribute(element, name, value) {
+  let last = attributes.get(element);
+  if (!last) {
+    last = {};
+    attributes.set(element, last);
+  }
+  if (last[name] === value) return;
+  element.setAttribute(name, value);
+  last[name] = value;
+}
 function applyImpletPose(svg, st, t, dtMs) {
+  const handles = handlesFor(svg);
+  const scale = handles.width > 64 ? 20 : 10;
+  const coord = (value) => String(Math.round(value * scale) / scale);
   const data = svg.dataset;
   const v = IMPLET_VARIANTS.includes(data.v ?? "") ? data.v : "pebble";
   const es = num(data.es, 0) > 0 ? Number(data.es) : 1.48;
@@ -1206,8 +1142,11 @@ function applyImpletPose(svg, st, t, dtMs) {
   const moodStr = forced ? 1 : mood === "none" ? 0 : micro?.strength ?? 1;
   const mixed = typeof st.shyMix === "number";
   const shyMix = mixed ? clamp(st.shyMix, 0, 1) : st.shy ? 1 : 0;
-  const ax = mixed || !st.shy ? st.ax : SHY_AIM.x;
-  const ay = mixed || !st.shy ? st.ay : SHY_AIM.y;
+  const rawX = mixed || !st.shy ? st.ax : SHY_AIM.x;
+  const rawY = mixed || !st.shy ? st.ay : SHY_AIM.y;
+  const aimScale = scale * 5;
+  const ax = Math.round(rawX * aimScale) / aimScale;
+  const ay = Math.round(rawY * aimScale) / aimScale;
   const expressive = shyMix <= 0.35;
   const tgt = moodTarget(expressive ? activeMood : "none", expressive ? moodStr : 0)[2];
   if (activeMood === "sleepy" && expressive) {
@@ -1229,44 +1168,45 @@ function applyImpletPose(svg, st, t, dtMs) {
   const roll = clamp(ax * -3 + mRoll - 6 * shyMix, -11, 11);
   const [m, , bodyD, hideEyes, useStars, eyes] = computePoseFrame(v, es, esh, ax, ay, roll, buf, blink, expressive);
   const set = (sel, attrs) => {
-    const el = svg.querySelector(sel);
-    if (el) for (const name in attrs) el.setAttribute(name, attrs[name]);
+    const el = handles.elements.get(sel);
+    if (el) for (const name in attrs) writeAttribute(el, name, attrs[name]);
   };
   for (const sel of ["[data-b]", "[data-clip]", "[data-rm]"]) set(sel, { d: bodyD });
-  set("[data-h]", { transform: `translate(${f24(ax * 1.15 + alertJitter)} ${f24(ay * 0.85 + bob)})` });
-  set("[data-face]", { transform: `translate(${f24(ax * 1.4)} ${f24(ay)})` });
+  set("[data-h]", { transform: `translate(${coord(ax * 1.15 + alertJitter)} ${coord(ay * 0.85 + bob)})` });
+  set("[data-face]", { transform: `translate(${coord(ax * 1.4)} ${coord(ay)})` });
   set("[data-blush]", { opacity: f24(mBlush * 0.58) });
-  const spx = f24(num(data.spx, 17.1) - ax * 1.9);
-  const spy = f24(num(data.spy, 13.8) - ay * 1.4);
+  const spx = coord(num(data.spx, 17.1) - ax * 1.9);
+  const spy = coord(num(data.spy, 13.8) - ay * 1.4);
   set("[data-sp]", { cx: spx, cy: spy, transform: `rotate(-16 ${spx} ${spy})` });
-  set("[data-sh]", { rx: f24(13 - bob * 0.45) });
+  set("[data-sh]", { rx: coord(13 - bob * 0.45) });
   set("[data-eye]", { opacity: hideEyes ? "0" : "1" });
   set("[data-star]", { opacity: useStars ? "1" : "0" });
   for (const [s, , x0, y0, ew, eh, rx, d, hx, gY, gR, hx2, hy2, rectOp, go, go2, arcD, arcOp, starD, starOp] of eyes) {
-    const box = { x: f24(x0), y: f24(y0), width: f24(ew), height: f24(eh), rx: f24(rx), opacity: f24(rectOp) };
+    const box = { x: coord(x0), y: coord(y0), width: coord(ew), height: coord(eh), rx: coord(rx), opacity: f24(rectOp) };
     set(`[data-r${s}]`, box);
     set(`[data-e${s}]`, box);
     set(`[data-cl${s}]`, { d });
-    set(`[data-h${s}]`, { cx: f24(hx), cy: f24(gY), r: f24(gR), opacity: f24(go) });
-    set(`[data-h${s}2]`, { cx: f24(hx2), cy: f24(hy2), opacity: f24(go2) });
+    set(`[data-h${s}]`, { cx: coord(hx), cy: coord(gY), r: coord(gR), opacity: f24(go) });
+    set(`[data-h${s}2]`, { cx: coord(hx2), cy: coord(hy2), opacity: f24(go2) });
     set(`[data-arc${s}]`, { d: arcD, opacity: f24(arcOp) });
     if (useStars) set(`[data-star${s}]`, { d: starD, opacity: String(starOp) });
   }
   const busy = mood === "think" || mood === "work";
   const spd = mood === "work" ? 5.6 : 3.6;
-  svg.querySelectorAll("[data-dot]").forEach((dot, i) => {
-    dot.setAttribute("opacity", busy ? f24(0.26 + 0.74 * (0.5 + 0.5 * Math.sin(t * spd - i * 1.1))) : "0");
+  handles.dots.forEach((dot, i) => {
+    writeAttribute(dot, "opacity", busy ? f24(0.26 + 0.74 * (0.5 + 0.5 * Math.sin(t * spd - i * 1.1))) : "0");
   });
   set("[data-zzz]", { opacity: f24(mSlp) });
   if (mSlp > 0.04) {
-    svg.querySelectorAll("[data-z]").forEach((zEl, i) => {
+    handles.zzz.forEach((zEl, i) => {
       const [xf, op] = zzzFrame(t * 0.37 + i / 3, m);
-      zEl.setAttribute("transform", xf);
-      zEl.setAttribute("opacity", f24(op));
+      writeAttribute(zEl, "transform", xf);
+      writeAttribute(zEl, "opacity", f24(op));
     });
   }
 }
 var entries = /* @__PURE__ */ new Set();
+var bySvg = /* @__PURE__ */ new WeakMap();
 var visible = /* @__PURE__ */ new Set();
 var pointerTrail = [];
 var pointerActive = false;
@@ -1275,15 +1215,60 @@ var rafId = 0;
 var lastTickMs = 0;
 var motion;
 var observer;
+var resizeObserver;
+var visibilityTimer;
 var listenersBound = false;
 var docHidden = false;
 var wakeUntilMs = 0;
+var windowFocused = true;
+var lastPaintMs = 0;
+var runtimeOptions = { activeFps: 30, ambientFps: 15, pauseWhenUnfocused: false };
+var ACTIVE_WINDOW_MS = 4e3;
+function configureImpletRuntime(options) {
+  const fps = (value, fallback) => typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.min(120, value) : fallback;
+  runtimeOptions.activeFps = fps(options.activeFps, runtimeOptions.activeFps);
+  runtimeOptions.ambientFps = fps(options.ambientFps, runtimeOptions.ambientFps);
+  if (typeof options.pauseWhenUnfocused === "boolean") runtimeOptions.pauseWhenUnfocused = options.pauseWhenUnfocused;
+  syncClock();
+}
 var PTR_EVENTS = ["pointermove", "pointerdown"];
+function cacheRect(entry, rect) {
+  entry.cx = rect.left + rect.width / 2;
+  entry.cy = rect.top + rect.height / 2;
+  entry.radius = rect.width / 2;
+  handlesFor(entry.svg).width = rect.width;
+  entry.dirty = false;
+}
+function invalidatePositions() {
+  for (const entry of entries) entry.dirty = true;
+}
+function refreshVisibility(entry) {
+  if (entry.intersecting && entry.svg.isConnected && entry.svg.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) !== false) visible.add(entry.svg);
+  else visible.delete(entry.svg);
+}
+function checkVisibility() {
+  for (const entry of entries) {
+    if (!entry.svg.isConnected) forget(entry);
+    else refreshVisibility(entry);
+  }
+  syncClock();
+}
+function onFocusChange() {
+  windowFocused = typeof document === "undefined" || document.hasFocus();
+  syncClock();
+}
 function unbindGlobalListeners() {
   if (!listenersBound || typeof window === "undefined") return;
   for (const ev of PTR_EVENTS) window.removeEventListener(ev, onPointerMove);
+  window.removeEventListener("focus", onFocusChange);
+  window.removeEventListener("blur", onFocusChange);
   document.removeEventListener("visibilitychange", onVisibilityChange);
   motion?.removeEventListener("change", syncClock);
+  window.removeEventListener("resize", invalidatePositions);
+  window.removeEventListener("scroll", invalidatePositions, true);
+  window.clearInterval(visibilityTimer);
+  resizeObserver?.disconnect();
+  resizeObserver = void 0;
   observer?.disconnect();
   observer = motion = void 0;
   visible.clear();
@@ -1314,36 +1299,49 @@ function samplePointerAt(targetTime) {
   return pointerTrail[0] ?? null;
 }
 function forget(entry) {
+  bySvg.delete(entry.svg);
+  svgHandles.delete(entry.svg);
+  resizeObserver?.unobserve(entry.svg);
   observer?.unobserve(entry.svg);
   visible.delete(entry.svg);
   entries.delete(entry);
 }
 function stepAll(now) {
   rafId = 0;
-  const dtMs = lastTickMs ? Math.min(60, Math.max(1, now - lastTickMs)) : 16;
+  const pointerRecent = pointerActive && now - pointerLastMove < ACTIVE_WINDOW_MS;
+  const frameMs = 1e3 / (pointerRecent ? runtimeOptions.activeFps : runtimeOptions.ambientFps);
+  if (lastPaintMs && now - lastPaintMs < frameMs - 1) {
+    syncClock();
+    return;
+  }
+  lastPaintMs = now;
+  const dtMs = lastTickMs ? Math.min(100, Math.max(1, now - lastTickMs)) : 16;
   lastTickMs = now;
   const t = now / 1e3;
   const blend = pointerActive ? 1 - smoothstep((now - pointerLastMove - 2400) / 1600) : 0;
+  for (const entry of entries) {
+    if (entry.dirty && entry.svg.isConnected && visible.has(entry.svg)) cacheRect(entry, entry.svg.getBoundingClientRect());
+  }
   for (const entry of entries) {
     const { svg, state, opts } = entry;
     if (!svg.isConnected) {
       forget(entry);
       continue;
     }
-    if (observer && !visible.has(svg)) continue;
+    if (!visible.has(svg)) continue;
     const mood = svg.dataset.mood || "idle";
     const phase = Number(svg.dataset.phase) || 0.4;
-    const rect = svg.getBoundingClientRect();
-    const center = { cx: rect.left + rect.width / 2, cy: rect.top + rect.height / 2, radius: rect.width / 2 };
     const ambient = idleAmbientAim(t, phase);
     const explicitTarget = opts.getLookTarget?.() ?? null;
     const shyNow = opts.getShy?.() ?? false;
     const fixedAim = moodGaze(mood, t, phase);
+    const tracksPointer = !shyNow && !explicitTarget && !fixedAim && opts.interactive !== false && blend > 0.01;
+    const center = entry;
     let aim = ambient;
     if (shyNow) aim = SHY_AIM;
-    else if (explicitTarget && rect.width > 0) aim = computeLookAtAim(center, explicitTarget);
+    else if (explicitTarget && center && center.radius > 0) aim = computeLookAtAim(center, explicitTarget);
     else if (fixedAim) aim = fixedAim;
-    else if (opts.interactive !== false && blend > 0.01 && rect.width > 0) {
+    else if (tracksPointer && center && center.radius > 0) {
       const sample = samplePointerAt(now - (opts.waveDelayMs ?? 0));
       if (sample) {
         const stepped = stepPointerGaze({
@@ -1367,18 +1365,22 @@ function stepAll(now) {
     state.shyMix = curShy + ((shyNow ? 1 : 0) - curShy) * (1 - Math.exp(-dtMs / 75));
     state.asleep = Boolean(opts.sleepOnTabBlur && docHidden);
     state.startled = Boolean(opts.sleepOnTabBlur && !docHidden && now < wakeUntilMs);
-    applyImpletPose(svg, state, t, dtMs);
+  }
+  for (const { svg, state } of entries) {
+    if (visible.has(svg)) applyImpletPose(svg, state, t, dtMs);
   }
   syncClock();
 }
 function syncClock() {
-  const awake = entries.size > 0 && !docHidden && !motion?.matches && (!observer || visible.size > 0);
+  if (typeof window === "undefined") return;
+  const focusAllowed = !runtimeOptions.pauseWhenUnfocused || windowFocused;
+  const awake = entries.size > 0 && !docHidden && focusAllowed && !motion?.matches && visible.size > 0;
   if (awake) {
     rafId ||= requestAnimationFrame(stepAll);
     return;
   }
   if (rafId) cancelAnimationFrame(rafId);
-  rafId = lastTickMs = 0;
+  rafId = lastTickMs = lastPaintMs = 0;
   if (!entries.size) unbindGlobalListeners();
 }
 function mountImpletSvg(svg, opts = {}) {
@@ -1386,15 +1388,32 @@ function mountImpletSvg(svg, opts = {}) {
   };
   if (!listenersBound) {
     docHidden = typeof document !== "undefined" ? document.hidden : false;
+    windowFocused = typeof document === "undefined" || document.hasFocus();
+    window.addEventListener("focus", onFocusChange);
+    window.addEventListener("blur", onFocusChange);
     for (const ev of PTR_EVENTS) window.addEventListener(ev, onPointerMove, { passive: true });
     document.addEventListener("visibilitychange", onVisibilityChange);
     motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     motion?.addEventListener("change", syncClock);
+    window.addEventListener("scroll", invalidatePositions, { passive: true, capture: true });
+    window.addEventListener("resize", invalidatePositions, { passive: true });
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver((records) => {
+        for (const record of records) {
+          const entry2 = bySvg.get(record.target);
+          if (entry2) entry2.dirty = true;
+        }
+      });
+    }
+    if (typeof svg.checkVisibility === "function") visibilityTimer = window.setInterval(checkVisibility, 1e3);
     if (typeof IntersectionObserver !== "undefined") {
       observer = new IntersectionObserver((records) => {
-        for (const { target, isIntersecting } of records) {
-          if (isIntersecting && target.isConnected) visible.add(target);
-          else visible.delete(target);
+        for (const { target, isIntersecting, boundingClientRect } of records) {
+          const entry2 = bySvg.get(target);
+          if (!entry2) continue;
+          entry2.intersecting = isIntersecting;
+          if (boundingClientRect) cacheRect(entry2, boundingClientRect);
+          refreshVisibility(entry2);
         }
         syncClock();
       });
@@ -1408,8 +1427,11 @@ function mountImpletSvg(svg, opts = {}) {
     state.ax = SHY_AIM.x;
     state.ay = SHY_AIM.y;
   }
-  const entry = { svg, state, opts };
+  const entry = { svg, state, opts, cx: 0, cy: 0, radius: 0, dirty: true, intersecting: !observer };
+  bySvg.set(svg, entry);
   entries.add(entry);
+  if (!observer) refreshVisibility(entry);
+  resizeObserver?.observe(svg);
   applyImpletPose(svg, state, performance.now() / 1e3, state._m ? 1 : void 0);
   observer?.observe(svg);
   syncClock();
@@ -1417,6 +1439,124 @@ function mountImpletSvg(svg, opts = {}) {
     forget(entry);
     syncClock();
   };
+}
+
+// src/appearance-settings.tsx
+import * as sdk from "@hermes/plugin-sdk";
+
+// src/motion.ts
+import { useSyncExternalStore } from "react";
+var GLOBAL_KEY = "motion.global";
+var DISABLED_AGENTS_KEY = "motion.disabledAgents";
+var REMEMBERED_IMPLET_PREFIX = "remembered.implet.";
+var REMEMBERED_ORB_PREFIX = "remembered.orb.";
+var storage;
+var snapshot = { globalAnimated: true, disabledAgents: /* @__PURE__ */ new Set() };
+var listeners = /* @__PURE__ */ new Set();
+function normalizeAgentKey(name) {
+  const key = name.trim().toLowerCase();
+  return key === "hermes" ? "default" : key;
+}
+function ownerStorageKey(owner) {
+  return `${owner.connectionId?.trim() || "local"}::${normalizeAgentKey(owner.profile)}`;
+}
+function getRememberedImplet(owner) {
+  const value = storage?.get(REMEMBERED_IMPLET_PREFIX + ownerStorageKey(owner), null);
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+function setRememberedImplet(owner, dna) {
+  if (dna.trim()) storage?.set(REMEMBERED_IMPLET_PREFIX + ownerStorageKey(owner), dna.trim());
+}
+function getRememberedOrb(owner) {
+  const value = storage?.get(REMEMBERED_ORB_PREFIX + ownerStorageKey(owner), null);
+  return typeof value === "string" && value.trim().toLowerCase().startsWith("orb:") ? value.trim() : null;
+}
+function setRememberedOrb(owner, orbShape) {
+  if (orbShape.trim().toLowerCase().startsWith("orb:")) {
+    storage?.set(REMEMBERED_ORB_PREFIX + ownerStorageKey(owner), orbShape.trim());
+  }
+}
+function emit(next) {
+  snapshot = next;
+  for (const listener of listeners) listener();
+}
+function initMotionPrefs(ctx) {
+  storage = ctx.storage;
+  const globalAnimated = storage?.get(GLOBAL_KEY, true) !== false;
+  const rawList = storage?.get(DISABLED_AGENTS_KEY, []);
+  const disabled = new Set(
+    Array.isArray(rawList) ? rawList.filter((v) => typeof v === "string" && Boolean(v.trim())).map(normalizeAgentKey) : []
+  );
+  emit({ globalAnimated, disabledAgents: disabled });
+  ctx.onDispose(() => {
+    storage = void 0;
+    emit({ globalAnimated: true, disabledAgents: /* @__PURE__ */ new Set() });
+  });
+}
+function setGlobalAnimated(enabled) {
+  storage?.set(GLOBAL_KEY, enabled);
+  emit({ ...snapshot, globalAnimated: enabled });
+}
+function setAgentAnimated(name, enabled) {
+  const key = normalizeAgentKey(name);
+  if (!key) return;
+  const next = new Set(snapshot.disabledAgents);
+  if (enabled) next.delete(key);
+  else next.add(key);
+  storage?.set(DISABLED_AGENTS_KEY, [...next]);
+  emit({ ...snapshot, disabledAgents: next });
+}
+function subscribe(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+function getSnapshot() {
+  return snapshot;
+}
+function useMotionPrefs() {
+  const state = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  return {
+    globalAnimated: state.globalAnimated,
+    isAgentPreferenceEnabled: (name) => {
+      const key = normalizeAgentKey(name);
+      return !key || !state.disabledAgents.has(key);
+    },
+    isImpletAnimated: (name) => {
+      const key = normalizeAgentKey(name);
+      return state.globalAnimated && (!key || !state.disabledAgents.has(key));
+    },
+    setGlobalAnimated,
+    setAgentAnimated
+  };
+}
+
+// src/appearance-settings.tsx
+import { jsx, jsxs } from "react/jsx-runtime";
+function AppearanceMotionSetting() {
+  const { globalAnimated, setGlobalAnimated: setGlobalAnimated2 } = useMotionPrefs();
+  const ToggleRow2 = sdk.ToggleRow;
+  if (ToggleRow2) {
+    return /* @__PURE__ */ jsx(
+      ToggleRow2,
+      {
+        checked: globalAnimated,
+        description: "Let Implet avatars follow your cursor, blink, and react to moods across Hermes. Turn off for still 3D portraits everywhere.",
+        label: "Animate Implets",
+        onChange: setGlobalAnimated2
+      }
+    );
+  }
+  return /* @__PURE__ */ jsxs("label", { className: "bs-motion-toggle", children: [
+    /* @__PURE__ */ jsx(
+      "input",
+      {
+        type: "checkbox",
+        checked: globalAnimated,
+        onChange: (e) => setGlobalAnimated2(e.target.checked)
+      }
+    ),
+    /* @__PURE__ */ jsx("span", { children: "Animate Implets" })
+  ] });
 }
 
 // src/dna.ts
@@ -3413,11 +3553,13 @@ function mountStyles(ctx) {
 
 // src/index.tsx
 import { jsx as jsx6 } from "react/jsx-runtime";
+var DESKTOP_RUNTIME = { activeFps: 30, ambientFps: 12, pauseWhenUnfocused: true };
 var plugin = {
   id: "implets",
   name: "Implets",
   register(ctx) {
     if (!sdk3.AGENT_AVATAR_PROVIDER_AREA) return;
+    configureImpletRuntime(DESKTOP_RUNTIME);
     initMotionPrefs(ctx);
     mountStyles(ctx);
     ctx.register({
@@ -3450,6 +3592,8 @@ var plugin = {
 };
 var index_default = plugin;
 export {
+  DESKTOP_RUNTIME,
+  configureImpletRuntime,
   index_default as default
 };
 /*! Bundled license information:

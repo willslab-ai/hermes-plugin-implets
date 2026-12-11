@@ -1,4 +1,7 @@
 import * as sdk from '@hermes/plugin-sdk'
+import { configureImpletRuntime } from '@implets/core'
+
+export { configureImpletRuntime }
 import { AppearanceMotionSetting } from './appearance-settings'
 import { matchesShape, renderImpletPng } from './dna'
 import { ImpletAvatar } from './face'
@@ -7,11 +10,20 @@ import { SettingsEditor } from './settings-editor'
 import { PickerEditor } from './picker-editor'
 import { mountStyles } from './styles'
 
+/**
+ * Hermes Desktop shows many avatars at once (sidebar rows, headers, overview). One shared loop
+ * animates them all: keep ambient motion light, keep pointer gaze smooth, and stop entirely
+ * while Hermes is not the focused window. Unfocused-but-visible animation cost ~1.3 CPU cores
+ * on Main-Laptop with v1.0.0's redesign.
+ */
+export const DESKTOP_RUNTIME = { activeFps: 30, ambientFps: 12, pauseWhenUnfocused: true } as const
+
 const plugin: sdk.HermesPlugin = {
   id: 'implets',
   name: 'Implets',
   register(ctx) {
     if (!sdk.AGENT_AVATAR_PROVIDER_AREA) return
+    configureImpletRuntime(DESKTOP_RUNTIME)
     initMotionPrefs(ctx)
     mountStyles(ctx)
     ctx.register({
